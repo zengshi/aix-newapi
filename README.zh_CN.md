@@ -252,6 +252,15 @@ docker compose logs -f new-api
 
 后端使用 Go 和 Gin；控制台使用 React 19、TypeScript、Rsbuild、TanStack 与 Tailwind CSS 4。前端依赖和脚本使用 Bun；Go 语言基线见 [go.mod](./go.mod)，容器构建工具链见 [Dockerfile](./Dockerfile)。
 
+Dockerfile 使用 BuildKit 缓存 Bun 下载、Go 模块和 Go 编译结果。重复构建时使用同一个 builder，并保留其缓存：
+
+```bash
+# 在 x86_64 构建机上构建当前生产环境所需的架构
+docker buildx build --platform linux/amd64 --load --progress=plain -t aix-newapi:local .
+```
+
+首次构建仍需下载依赖和完整编译；之后修改后端时可复用前端镜像层及 Go 编译缓存。不要在日常构建中使用 `--no-cache` 或清空 builder 缓存。若构建环境每次重建，应配置外部层缓存；Go/Bun 的缓存挂载本身还需要持久化 builder，不能仅靠 `cache-to` 导出。
+
 后端会嵌入 `web/dist`，首次启动前先构建前端：
 
 ```bash

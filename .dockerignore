@@ -1,5 +1,8 @@
 .github
 .git
+.agents
+.codex
+.trellis
 *.md
 .vscode
 .gitignore
@@ -9,4 +12,7 @@ docs
 .gocache
 /web/node_modules
 /web/dist
+/data
+/logs
+**/*_test.go
 !THIRD-PARTY-LICENSES.md
