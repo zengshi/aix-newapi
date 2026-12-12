@@ -48,5 +48,8 @@ const miscRegistry = createSectionRegistry<MiscSectionId, MiscSettings>({
 export const MISC_SECTION_IDS = miscRegistry.sectionIds
 export const MISC_DEFAULT_SECTION = miscRegistry.defaultSection
 export const getMiscSectionNavItems = miscRegistry.getSectionNavItems
+// These registry selectors intentionally expose React nodes to the section router.
+// oxlint-disable-next-line react/only-export-components
 export const getMiscSectionContent = miscRegistry.getSectionContent
+// oxlint-disable-next-line react/only-export-components
 export const getMiscSectionMeta = miscRegistry.getSectionMeta

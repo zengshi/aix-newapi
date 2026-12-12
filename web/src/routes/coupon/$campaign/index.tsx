@@ -19,7 +19,7 @@ export const Route = createFileRoute('/coupon/$campaign/')({
   validateSearch: couponPathSearchSchema,
   beforeLoad: ({ params }) => {
     const campaign = params.campaign.trim()
-    if (!campaign || Array.from(campaign).length > 20) throw notFound()
+    if (!campaign || [...campaign].length > 20) throw notFound()
   },
   component: RouteComponent,
 })

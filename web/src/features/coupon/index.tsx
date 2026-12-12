@@ -113,20 +113,28 @@ export function CouponPage({ campaign, language }: CouponPageProps) {
           </div>
         </section>
 
-        {loading ? (
+        {loading && (
           <div className='text-muted-foreground flex min-h-64 items-center justify-center gap-2'>
             <LoaderCircle className='size-4 animate-spin' />
             {t('Loading coupons...')}
           </div>
-        ) : coupons.length === 0 ? (
+        )}
+        {!loading && coupons.length === 0 && (
           <div className='text-muted-foreground flex min-h-64 items-center justify-center text-sm'>
             {t('No coupons are currently available')}
           </div>
-        ) : (
+        )}
+        {!loading && coupons.length > 0 && (
           <div className='divide-border mt-6 divide-y border-y'>
             {coupons.map((coupon) => {
               const state = couponState(coupon)
               const available = state === 'available'
+              const stateLabels = {
+                available: 'Available',
+                claimed: 'Claimed',
+                expired: 'Expired',
+                unavailable: 'Unavailable',
+              }
               return (
                 <div
                   key={coupon.id}
@@ -141,13 +149,7 @@ export function CouponPage({ campaign, language }: CouponPageProps) {
                     </code>
                     <div className='mt-2'>
                       <Badge variant={available ? 'default' : 'secondary'}>
-                        {state === 'available'
-                          ? t('Available')
-                          : state === 'claimed'
-                            ? t('Claimed')
-                            : state === 'expired'
-                              ? t('Expired')
-                              : t('Unavailable')}
+                        {t(stateLabels[state])}
                       </Badge>
                     </div>
                   </div>

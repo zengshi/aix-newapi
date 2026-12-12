@@ -33,7 +33,6 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Input } from '@/components/ui/input'
 import { formatLocalCurrencyAmount } from '@/lib/currency'
 
-import { DEFAULT_DISCOUNT_RATE } from '../../constants'
 import { formatCurrency, getPaymentIcon } from '../../lib'
 import type { PaymentMethod } from '../../types'
 
@@ -47,7 +46,6 @@ interface PaymentConfirmDialogProps {
   paymentMethod: PaymentMethod | undefined
   calculating: boolean
   processing: boolean
-  discountRate?: number
   usdExchangeRate?: number
   discountCode: string
   onDiscountCodeChange: (code: string) => void
@@ -65,7 +63,6 @@ export function PaymentConfirmDialog({
   paymentMethod,
   calculating,
   processing,
-  discountRate = DEFAULT_DISCOUNT_RATE,
   usdExchangeRate = 1,
   discountCode,
   onDiscountCodeChange,

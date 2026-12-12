@@ -103,11 +103,12 @@ export function StateMonitorSettingsSection(props: Props) {
   const onSubmit = async (values: Values) => {
     try {
       for (const [key, value] of Object.entries(values)) {
-        if (value !== props.defaultValues[key as keyof Values])
+        if (value !== props.defaultValues[key as keyof Values]) {
           await updateOption.mutateAsync({
             key,
             value: value as string | number | boolean,
           })
+        }
       }
       toast.success(t('Setting saved'))
     } catch (error) {
