@@ -172,6 +172,17 @@ Tasks that touch none of these (for example unrelated frontend work, authenticat
 - **Number formatting and Intl locales (mandatory):** Reuse `@/lib/format` for ordinary number/compact-number display and `@/lib/currency` for monetary values; preserve each formatter's precision and unit semantics. Interface language codes such as `zhCN` / `zhTW` are NOT valid Intl locales. Any interface language passed to `Intl.*`, `toLocaleString` / `toLocaleDateString` / `toLocaleTimeString`, or a locale-aware formatting helper MUST first pass through `toIntlLocale` from `@/i18n/languages`. Do not duplicate language mappings or pass raw language codes through aliases. Follow `web/AGENTS.md` for the lint rule and regression requirements.
 - Follow `web/AGENTS.md` for detailed frontend conventions, including TypeScript, component structure, styling, accessibility, testing, and build checks.
 
+### Docker build performance
+
+- Preserve the BuildKit cache mounts in `Dockerfile` and `Dockerfile.dev` when editing build files or merging upstream changes: Bun downloads at `/root/.bun/install/cache`, Go modules at `/go/pkg/mod`, and Go compilation at `/root/.cache/go-build`. Keep the Go module cache mounted during both dependency download and compilation.
+- Keep dependency manifest copies before source copies so source-only edits reuse dependency layers. Keep `.dockerignore` exclusions for local dependencies, build output, development tooling, tests, logs, and runtime data.
+- Reuse a persistent builder. On this production machine, use the existing `aixrelay-build-cache` builder explicitly; it is limited to CPUs `2-3` and 6 GB memory. Do not recreate it or increase its resource limits during routine builds.
+- Build only `linux/amd64` for the current production target. Use native builders for additional architectures when requested; avoid unnecessary multi-architecture builds or emulation.
+- Local image build command, run from the repository root: `sudo docker buildx build --builder aixrelay-build-cache --platform linux/amd64 --load --progress=plain -t aix-newapi:local .`. Use the requested image tag; use `--push` instead of `--load` when publishing is part of the task.
+- Do not use `--no-cache`, prune builder/system caches, or remove the persistent builder as routine cleanup. Keep existing version pins, production optimizations, and required license files while optimizing build speed.
+- For ephemeral CI builders, configure external layer caching and account separately for cache-mount persistence; `cache-to` alone does not export Go/Bun cache-mount contents.
+- When reporting build timings, distinguish cold builds, unchanged rebuilds that reuse image layers, and builds after source changes. Do not claim an unchanged rebuild's timing applies to changed code. Building an image does not authorize deploying or restarting production containers.
+
 ### Git synchronization
 
 After making a repository change, complete the normal validation, then automatically stage all working-tree changes, create a commit, and push the current branch to origin before reporting completion. Use a concise conventional commit message. Do not ask for a second confirmation for this already-authorized behavior. If commit or push fails, report the exact failure and leave the working tree available for retry.
