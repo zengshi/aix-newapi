@@ -8,6 +8,8 @@ export type PolicyDecision = { action: string; reason: string; source: string }
 export type PolicyEvent = {
   attempt: number
   channel_id?: number
+  model?: string
+  target_index?: number
   group?: string
   rule?: string
   status?: number

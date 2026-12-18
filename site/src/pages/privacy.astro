@@ -1,0 +1,17 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro'
+import { LegalDoc } from '@/components/LegalDoc'
+---
+<BaseLayout
+  titleZh="隐私政策"
+  titleEn="Privacy Policy"
+  currentPath="/privacy"
+>
+  <section class="mx-auto max-w-4xl px-4 py-12 sm:px-6 sm:py-16">
+    <h1 class="mb-6 text-3xl font-bold tracking-tight">
+      <span data-i18n-lang="zh">隐私政策</span>
+      <span data-i18n-lang="en">Privacy Policy</span>
+    </h1>
+    <LegalDoc client:load endpoint="/api/privacy-policy" kind="privacy" />
+  </section>
+</BaseLayout>

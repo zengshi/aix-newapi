@@ -16,3 +16,5 @@ docs
 /logs
 **/*_test.go
 !THIRD-PARTY-LICENSES.md
+site
+deploy

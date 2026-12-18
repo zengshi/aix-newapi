@@ -26,6 +26,8 @@ type PolicyDecision struct {
 type PolicyEvent struct {
 	Attempt     int            `json:"attempt"`
 	ChannelID   int            `json:"channel_id,omitempty"`
+	Model       string         `json:"model,omitempty"`
+	TargetIndex int            `json:"target_index,omitempty"`
 	Group       string         `json:"group,omitempty"`
 	Rule        string         `json:"rule,omitempty"`
 	Status      int            `json:"status,omitempty"`
@@ -88,11 +90,28 @@ func (s *RequestPolicyState) Events() []PolicyEvent {
 }
 
 func (s *RequestPolicyState) BeginAttempt(channel *model.Channel, group string) {
+	s.BeginAttemptForModel(channel, group, "", 0)
+}
+
+func (s *RequestPolicyState) BeginAttemptForModel(channel *model.Channel, group, modelName string, targetIndex int) {
 	s.Attempts++
 	s.Successful = false
 	s.OutcomeRecorded = false
 	s.SelectedGroup = group
-	s.AddEvent(PolicyEvent{ChannelID: channel.Id, Decision: PolicyDecision{Action: "attempt", Reason: "channel_selected", Source: "routing"}})
+	s.AddEvent(PolicyEvent{ChannelID: channel.Id, Model: modelName, TargetIndex: targetIndex, Decision: PolicyDecision{Action: "attempt", Reason: "channel_selected", Source: "routing"}})
+}
+
+func RecordFallbackEvent(c *gin.Context, modelName string, targetIndex int, group, rule, action, reason, source string) {
+	if c == nil {
+		return
+	}
+	RequestPolicy(c).AddEvent(PolicyEvent{
+		Model:       modelName,
+		TargetIndex: targetIndex,
+		Group:       group,
+		Rule:        rule,
+		Decision:    PolicyDecision{Action: action, Reason: reason, Source: source},
+	})
 }
 
 // RelayErrorSource tells where a failed attempt went wrong: "channel" for the

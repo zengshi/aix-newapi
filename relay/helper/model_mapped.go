@@ -16,6 +16,11 @@ func ModelMappedHelper(c *gin.Context, info *relaycommon.RelayInfo, request dto.
 		info.ChannelMeta = &relaycommon.ChannelMeta{}
 	}
 
+	routingModel := info.GetRoutingModelName()
+	if info.UpstreamModelName == "" {
+		info.UpstreamModelName = routingModel
+	}
+
 	// map model name
 	modelMapping := c.GetString("model_mapping")
 	if modelMapping != "" && modelMapping != "{}" {
@@ -26,7 +31,7 @@ func ModelMappedHelper(c *gin.Context, info *relaycommon.RelayInfo, request dto.
 		}
 
 		// 支持链式模型重定向，最终使用链尾的模型
-		currentModel := info.OriginModelName
+		currentModel := routingModel
 		visitedModels := map[string]bool{
 			currentModel: true,
 		}
@@ -40,8 +45,12 @@ func ModelMappedHelper(c *gin.Context, info *relaycommon.RelayInfo, request dto.
 				// 模型重定向循环检测，避免无限循环
 				if visitedModels[mappedModel] {
 					if mappedModel == currentModel {
-						if currentModel == info.OriginModelName {
+						if currentModel == routingModel {
 							info.IsModelMapped = false
+							info.UpstreamModelName = routingModel
+							if request != nil {
+								request.SetModelName(info.UpstreamModelName)
+							}
 							return nil
 						}
 

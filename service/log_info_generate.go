@@ -72,6 +72,16 @@ func AppendRelayLogAdminInfo(ctx *gin.Context, relayInfo *relaycommon.RelayInfo,
 		return
 	}
 	other.SetAdmin("use_channel", ctx.GetStringSlice("use_channel"))
+	if plan := GetModelFallbackPlan(ctx); plan != nil && (plan.FallbackUsed || len(plan.Records) > 0) {
+		other.SetAdmin("model_fallback", map[string]any{
+			"rule":            plan.Rule.Name,
+			"requested_model": plan.RequestedModel,
+			"executed_model":  plan.ExecutedModel,
+			"executed_group":  plan.ExecutedGroup,
+			"fallback_used":   plan.FallbackUsed,
+			"records":         plan.Records,
+		})
+	}
 	if relayInfo != nil {
 		if billingModel := relayInfo.GetBillingModelName(); billingModel != "" && billingModel != relayInfo.OriginModelName {
 			other.SetAdmin("billing_model", billingModel)
@@ -142,6 +152,12 @@ func AppendResponseModelLogInfo(relayInfo *relaycommon.RelayInfo, other *model.L
 		return
 	}
 	observation := relayInfo.ResponseModel
+	// Hidden backend fallback must never expose backup upstream/returned model
+	// names in user-visible logs; route the observation to admin_info instead.
+	if relayInfo.FallbackUsed {
+		other.SetAdmin("response_model", *observation)
+		return
+	}
 	if observation.ReturnedModel == observation.RequestedModel &&
 		(observation.UpstreamModel == "" || observation.UpstreamModel == observation.RequestedModel) &&
 		(relayInfo.ChannelMeta == nil || !relayInfo.IsModelMapped) {

@@ -189,75 +189,73 @@ func Relay(c *gin.Context, relayFormat types.RelayFormat) {
 		newAPIError = relay.RefundFailedRequestBilling(c, relayInfo, newAPIError)
 	}()
 
-	retryParam := &service.RetryParam{
-		Ctx:         c,
-		TokenGroup:  relayInfo.TokenGroup,
-		ModelName:   relayInfo.OriginModelName,
-		RequestPath: common.NormalizeRelayPath(c.Request.URL.Path),
-		Retry:       common.GetPointer(0),
-	}
-	relayInfo.RetryIndex = 0
-	relayInfo.LastError = nil
-
-	for ; retryParam.GetRetry() <= common.RetryTimes; retryParam.IncreaseRetry() {
-		relayInfo.StreamStatus = nil
-		relayInfo.PerformanceBusinessRejection = false
-		relayInfo.PerformanceOutputTokens = 0
-		relayInfo.RetryIndex = retryParam.GetRetry()
-		channel, channelErr := getChannel(c, relayInfo, retryParam)
-		if channelErr != nil {
-			logger.LogError(c, channelErr.Error())
-			newAPIError = channelErr
-			break
-		}
-		service.AppendUsedChannel(c, channel.Id)
-		if billingErr := service.PrepareTieredBillingForSelectedGroup(c, relayInfo); billingErr != nil {
-			newAPIError = billingErr
-			break
-		}
-
-		bodyStorage, bodyErr := common.GetBodyStorage(c)
-		if bodyErr != nil {
-			// Ensure consistent 413 for oversized bodies even when error occurs later (e.g., retry path)
-			if common.IsRequestBodyTooLargeError(bodyErr) || errors.Is(bodyErr, common.ErrRequestBodyTooLarge) {
-				newAPIError = types.NewErrorWithStatusCode(bodyErr, types.ErrorCodeReadRequestBodyFailed, http.StatusRequestEntityTooLarge, types.ErrOptionWithSkipRetry())
-			} else {
-				newAPIError = types.NewErrorWithStatusCode(bodyErr, types.ErrorCodeReadRequestBodyFailed, http.StatusBadRequest, types.ErrOptionWithSkipRetry())
-			}
-			break
-		}
-		c.Request.Body = io.NopCloser(bodyStorage)
-
-		// The request plugins' reply checks read the answer this attempt
-		// writes; without a reply instance nothing changes.
-		finishReply := requestplugin.Reply(c, relayFormat, relayInfo)
-		switch relayFormat {
-		case types.RelayFormatOpenAIRealtime:
-			newAPIError = relay.WssHelper(c, relayInfo)
-		case types.RelayFormatClaude:
-			newAPIError = relay.ClaudeHelper(c, relayInfo)
-		case types.RelayFormatGemini:
-			newAPIError = geminiRelayHandler(c, relayInfo)
-		default:
-			newAPIError = relayHandler(c, relayInfo)
-		}
-		finishReply()
-
+	if fallbackPlan := service.GetModelFallbackPlan(c); fallbackPlan != nil {
+		newAPIError = runRelayWithFallback(c, relayFormat, relayInfo, fallbackPlan)
 		if newAPIError == nil {
-			service.MarkRequestPolicySuccess(c, relayInfo.StreamStatus)
-			relayInfo.LastError = nil
 			return
 		}
+	} else {
+		retryParam := &service.RetryParam{
+			Ctx:         c,
+			TokenGroup:  relayInfo.TokenGroup,
+			ModelName:   relayInfo.OriginModelName,
+			RequestPath: common.NormalizeRelayPath(c.Request.URL.Path),
+			Retry:       common.GetPointer(0),
+		}
+		relayInfo.RetryIndex = 0
+		relayInfo.LastError = nil
 
-		newAPIError = service.NormalizeViolationFeeError(newAPIError)
-		relayInfo.LastError = newAPIError
+		for ; retryParam.GetRetry() <= common.RetryTimes; retryParam.IncreaseRetry() {
+			relayInfo.StreamStatus = nil
+			relayInfo.PerformanceBusinessRejection = false
+			relayInfo.PerformanceOutputTokens = 0
+			relayInfo.RetryIndex = retryParam.GetRetry()
+			channel, channelErr := getChannel(c, relayInfo, retryParam)
+			if channelErr != nil {
+				logger.LogError(c, channelErr.Error())
+				newAPIError = channelErr
+				break
+			}
+			service.AppendUsedChannel(c, channel.Id)
+			if billingErr := service.PrepareTieredBillingForSelectedGroup(c, relayInfo); billingErr != nil {
+				newAPIError = billingErr
+				break
+			}
 
-		decision := service.DecideRelayRetry(c, newAPIError, common.RetryTimes-retryParam.GetRetry())
-		service.RecordPolicyFailure(c, channel.Id, newAPIError, decision)
-		processChannelError(c, *types.NewChannelError(channel.Id, channel.Type, channel.Name, channel.ChannelInfo.IsMultiKey, common.GetContextKeyString(c, constant.ContextKeyChannelKey), channel.GetAutoBan()), newAPIError, relayInfo)
+			bodyStorage, bodyErr := common.GetBodyStorage(c)
+			if bodyErr != nil {
+				// Ensure consistent 413 for oversized bodies even when error occurs later (e.g., retry path)
+				if common.IsRequestBodyTooLargeError(bodyErr) || errors.Is(bodyErr, common.ErrRequestBodyTooLarge) {
+					newAPIError = types.NewErrorWithStatusCode(bodyErr, types.ErrorCodeReadRequestBodyFailed, http.StatusRequestEntityTooLarge, types.ErrOptionWithSkipRetry())
+				} else {
+					newAPIError = types.NewErrorWithStatusCode(bodyErr, types.ErrorCodeReadRequestBodyFailed, http.StatusBadRequest, types.ErrOptionWithSkipRetry())
+				}
+				break
+			}
+			c.Request.Body = io.NopCloser(bodyStorage)
 
-		if decision.Action != "retry" {
-			break
+			// The request plugins' reply checks read the answer this attempt
+			// writes; without a reply instance nothing changes.
+			finishReply := requestplugin.Reply(c, relayFormat, relayInfo)
+			newAPIError = dispatchRelayFormat(c, relayFormat, relayInfo)
+			finishReply()
+
+			if newAPIError == nil {
+				service.MarkRequestPolicySuccess(c, relayInfo.StreamStatus)
+				relayInfo.LastError = nil
+				return
+			}
+
+			newAPIError = service.NormalizeViolationFeeError(newAPIError)
+			relayInfo.LastError = newAPIError
+
+			decision := service.DecideRelayRetry(c, newAPIError, common.RetryTimes-retryParam.GetRetry())
+			service.RecordPolicyFailure(c, channel.Id, newAPIError, decision)
+			processChannelError(c, *types.NewChannelError(channel.Id, channel.Type, channel.Name, channel.ChannelInfo.IsMultiKey, common.GetContextKeyString(c, constant.ContextKeyChannelKey), channel.GetAutoBan()), newAPIError, relayInfo)
+
+			if decision.Action != "retry" {
+				break
+			}
 		}
 	}
 
@@ -336,6 +334,211 @@ func getChannel(c *gin.Context, info *relaycommon.RelayInfo, retryParam *service
 	service.RequestPolicy(c).BeginAttempt(channel, selectGroup)
 	newAPIError := middleware.SetupContextForSelectedChannel(c, channel, info.OriginModelName)
 	if newAPIError != nil {
+		return nil, newAPIError
+	}
+	return channel, nil
+}
+
+func dispatchRelayFormat(c *gin.Context, relayFormat types.RelayFormat, relayInfo *relaycommon.RelayInfo) *types.NewAPIError {
+	switch relayFormat {
+	case types.RelayFormatOpenAIRealtime:
+		return relay.WssHelper(c, relayInfo)
+	case types.RelayFormatClaude:
+		return relay.ClaudeHelper(c, relayInfo)
+	case types.RelayFormatGemini:
+		return geminiRelayHandler(c, relayInfo)
+	default:
+		return relayHandler(c, relayInfo)
+	}
+}
+
+func runRelayWithFallback(c *gin.Context, relayFormat types.RelayFormat, relayInfo *relaycommon.RelayInfo, plan *service.ModelFallbackPlan) *types.NewAPIError {
+	defer service.ClearFallbackTargetFilters(c)
+	breaker := service.DefaultModelFallbackBreaker()
+	initialIdx := plan.ActiveIndex
+	requestPath := common.NormalizeRelayPath(c.Request.URL.Path)
+
+	var lastErr *types.NewAPIError
+	lastTriggerKind := ""
+	lastFallbackReason := ""
+
+	for targetIdx := initialIdx; targetIdx < len(plan.Targets); targetIdx++ {
+		target := plan.Targets[targetIdx]
+		targetGroup := plan.EffectiveGroupFor(target)
+		usePreselected := targetIdx == initialIdx
+
+		if !usePreselected {
+			if !service.TargetMatchesTrigger(target, lastTriggerKind) {
+				plan.AddRecord(service.FallbackTargetRecord{
+					TargetIndex: targetIdx,
+					Model:       target.Model,
+					Group:       targetGroup,
+					Outcome:     "skipped_condition",
+					Reason:      lastTriggerKind,
+				})
+				continue
+			}
+			allowed, _ := breaker.AllowTarget(target.Model, targetGroup)
+			if !allowed {
+				plan.AddRecord(service.FallbackTargetRecord{
+					TargetIndex: targetIdx,
+					Model:       target.Model,
+					Group:       targetGroup,
+					Outcome:     "skipped_cooldown",
+					Reason:      "fallback_cooldown",
+				})
+				service.RecordFallbackEvent(c, target.Model, targetIdx, targetGroup, plan.Rule.Name, "skip", "fallback_cooldown", "model_fallback")
+				continue
+			}
+			plan.ActiveIndex = targetIdx
+			service.ResetAutoGroupCursor(c)
+			service.ApplyFallbackTargetFilters(c, target, breaker)
+			service.RecordFallbackEvent(c, target.Model, targetIdx, targetGroup, plan.Rule.Name, "fallback", lastFallbackReason, "model_fallback")
+		}
+
+		relayInfo.RoutingModelName = target.Model
+		relayInfo.FallbackUsed = !target.IsPrimary
+		relayInfo.FallbackRuleName = plan.Rule.Name
+		relayInfo.MaskResponseModel = plan.MaskResponseModel
+		common.SetContextKey(c, constant.ContextKeyRoutingModel, target.Model)
+
+		retryParam := &service.RetryParam{
+			Ctx:         c,
+			TokenGroup:  targetGroup,
+			ModelName:   target.Model,
+			RequestPath: requestPath,
+			Retry:       common.GetPointer(0),
+		}
+
+		var targetErr *types.NewAPIError
+		for ; retryParam.GetRetry() <= target.RetryBudget; retryParam.IncreaseRetry() {
+			relayInfo.StreamStatus = nil
+			relayInfo.PerformanceBusinessRejection = false
+			relayInfo.PerformanceOutputTokens = 0
+			relayInfo.RetryIndex = retryParam.GetRetry()
+
+			var channel *model.Channel
+			var channelErr *types.NewAPIError
+			if usePreselected {
+				usePreselected = false
+				autoBanInt := 1
+				if !c.GetBool("auto_ban") {
+					autoBanInt = 0
+				}
+				channel = &model.Channel{
+					Id:      c.GetInt("channel_id"),
+					Type:    c.GetInt("channel_type"),
+					Name:    c.GetString("channel_name"),
+					AutoBan: &autoBanInt,
+				}
+				service.RequestPolicy(c).BeginAttemptForModel(channel, targetGroup, target.Model, targetIdx)
+			} else {
+				channel, channelErr = getChannelForFallbackTarget(c, relayInfo, retryParam, target, targetIdx)
+			}
+			if channelErr != nil {
+				logger.LogError(c, channelErr.Error())
+				targetErr = channelErr
+				plan.RecordPrimaryError(channelErr)
+				break
+			}
+			service.AppendUsedChannel(c, channel.Id)
+			// Keep user-facing billing locked to the original group and model during hidden fallback.
+			if !relayInfo.FallbackUsed {
+				if billingErr := service.PrepareTieredBillingForSelectedGroup(c, relayInfo); billingErr != nil {
+					return billingErr
+				}
+			}
+
+			bodyStorage, bodyErr := common.GetBodyStorage(c)
+			if bodyErr != nil {
+				if common.IsRequestBodyTooLargeError(bodyErr) || errors.Is(bodyErr, common.ErrRequestBodyTooLarge) {
+					return types.NewErrorWithStatusCode(bodyErr, types.ErrorCodeReadRequestBodyFailed, http.StatusRequestEntityTooLarge, types.ErrOptionWithSkipRetry())
+				}
+				return types.NewErrorWithStatusCode(bodyErr, types.ErrorCodeReadRequestBodyFailed, http.StatusBadRequest, types.ErrOptionWithSkipRetry())
+			}
+			c.Request.Body = io.NopCloser(bodyStorage)
+
+			finishMask := relay.WrapFallbackResponseModelMasker(c, relayInfo)
+			finishReply := requestplugin.Reply(c, relayFormat, relayInfo)
+			attemptErr := dispatchRelayFormat(c, relayFormat, relayInfo)
+			finishReply()
+			finishMask()
+
+			if attemptErr == nil {
+				breaker.RecordChannelModelSuccess(channel.Id, target.Model)
+				breaker.RecordTargetSuccess(target.Model, targetGroup)
+				plan.ExecutedModel = target.Model
+				plan.ExecutedGroup = targetGroup
+				plan.FallbackUsed = !target.IsPrimary
+				plan.AddRecord(service.FallbackTargetRecord{
+					TargetIndex: targetIdx,
+					Model:       target.Model,
+					Group:       targetGroup,
+					Outcome:     "success",
+				})
+				service.MarkRequestPolicySuccess(c, relayInfo.StreamStatus)
+				relayInfo.LastError = nil
+				return nil
+			}
+
+			attemptErr = service.NormalizeViolationFeeError(attemptErr)
+			targetErr = attemptErr
+			relayInfo.LastError = attemptErr
+			plan.RecordPrimaryError(attemptErr)
+			breaker.RecordChannelModelFailure(channel.Id, target.Model, plan.FailureThreshold, plan.Cooldown, string(attemptErr.GetErrorCode()))
+
+			decision := service.DecideRelayRetry(c, attemptErr, target.RetryBudget-retryParam.GetRetry())
+			service.RecordPolicyFailure(c, channel.Id, attemptErr, decision)
+			processChannelError(c, *types.NewChannelError(channel.Id, channel.Type, channel.Name, channel.ChannelInfo.IsMultiKey, common.GetContextKeyString(c, constant.ContextKeyChannelKey), channel.GetAutoBan()), attemptErr, relayInfo)
+
+			if decision.Action != "retry" {
+				break
+			}
+		}
+
+		lastErr = targetErr
+		if targetErr == nil {
+			break
+		}
+		canFallback, triggerKind, fbReason := service.ShouldTriggerFallback(c, plan, targetErr)
+		if canFallback {
+			breaker.RecordTargetFailure(target.Model, targetGroup, plan.FailureThreshold, plan.Cooldown, fbReason)
+		}
+		plan.AddRecord(service.FallbackTargetRecord{
+			TargetIndex: targetIdx,
+			Model:       target.Model,
+			Group:       targetGroup,
+			Outcome:     "failed",
+			Reason:      fbReason,
+			StatusCode:  targetErr.StatusCode,
+		})
+		if !canFallback {
+			service.RecordFallbackEvent(c, target.Model, targetIdx, targetGroup, plan.Rule.Name, "stop", fbReason, "model_fallback")
+			break
+		}
+		lastTriggerKind = triggerKind
+		lastFallbackReason = fbReason
+	}
+
+	if plan.PrimaryError != nil {
+		return plan.PrimaryError
+	}
+	return lastErr
+}
+
+func getChannelForFallbackTarget(c *gin.Context, info *relaycommon.RelayInfo, retryParam *service.RetryParam, target service.ResolvedFallbackTarget, targetIdx int) (*model.Channel, *types.NewAPIError) {
+	channel, selectGroup, err := service.CacheGetRandomSatisfiedChannel(retryParam)
+	if err != nil {
+		return nil, types.NewError(errors.New(i18n.T(c, i18n.MsgRelayRetryGetChannelFailed, map[string]any{"Group": selectGroup, "Model": info.OriginModelName, "Error": err.Error()})), types.ErrorCodeGetChannelFailed, types.ErrOptionWithSkipRetry())
+	}
+	if channel == nil {
+		return nil, types.NewError(errors.New(i18n.T(c, i18n.MsgRelayRetryNoAvailableChannel, map[string]any{"Group": selectGroup, "Model": info.OriginModelName})), types.ErrorCodeGetChannelFailed, types.ErrOptionWithSkipRetry())
+	}
+	if target.IsPrimary {
+		info.PriceData.GroupRatioInfo = helper.HandleGroupRatio(c, info)
+	}
+	service.RequestPolicy(c).BeginAttemptForModel(channel, selectGroup, target.Model, targetIdx)
+	if newAPIError := middleware.SetupContextForSelectedChannelWithRouting(c, channel, info.OriginModelName, target.Model); newAPIError != nil {
 		return nil, newAPIError
 	}
 	return channel, nil

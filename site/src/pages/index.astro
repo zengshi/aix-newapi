@@ -1,0 +1,188 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro'
+import { siteConfig } from '@/config/site.config'
+import { HeroLiveBadge } from '@/components/HeroLiveBadge'
+import { CodeShowcase } from '@/components/CodeShowcase'
+import { LiveStatsStrip } from '@/components/LiveStatsStrip'
+import { FeaturedModels } from '@/components/FeaturedModels'
+
+const features = [
+  {
+    tag: 'PROTOCOLS',
+    titleZh: '全栈原生协议无缝兼容',
+    titleEn: 'Native Multi-Protocol Compatibility',
+    descZh: '同时支持 OpenAI Chat Completions、Responses、WebSocket Realtime、Anthropic Messages 与 Google Gemini 原生格式，零代码改造即可切换。',
+    descEn: 'Full support for OpenAI Chat Completions, Responses, Realtime WebSocket, Anthropic Messages, and native Gemini APIs with zero SDK lock-in.',
+  },
+  {
+    tag: 'RESILIENCE',
+    titleZh: '多线路调度与毫秒级无感容灾',
+    titleEn: 'Multi-Route Routing & Silent Failover',
+    descZh: '多上游渠道自动权重负载均衡、短时熔断冷却与有序备选兜底，上游限流或抖动时业务侧无感知持续响应。',
+    descEn: 'Weighted multi-channel load balancing, short-lived circuit breaking, and automatic failover keep production traffic resilient during upstream spikes.',
+  },
+  {
+    tag: 'GOVERNANCE',
+    titleZh: '企业级密钥权限与精细限流',
+    titleEn: 'Enterprise Keys, Scopes & Quotas',
+    descZh: '支持按模型白名单、IP 限制、分组倍率、额度上限与有效期精细管控每一个 API 令牌，满足团队与商业分发需求。',
+    descEn: 'Control every API token with model allowlists, IP policies, group tiers, spending caps, and expiration rules for team and production distribution.',
+  },
+  {
+    tag: 'OBSERVABILITY',
+    titleZh: '全链路实时日志与健康探针',
+    titleEn: 'Real-Time Telemetry & Health Probes',
+    descZh: '逐请求追踪首字延迟、Token 细分用量（含缓存读写）与定时模型状态探测，问题秒级定位。',
+    descEn: 'Inspect per-request TTFT, granular token usage including cache reads/writes, and continuous model health probes in real time.',
+  },
+  {
+    tag: 'BILLING',
+    titleZh: '透明按量计费与灵活充值',
+    titleEn: 'Transparent Metering & Flexible Billing',
+    descZh: '严格按真实 Token 消耗或单次定价结算，支持在线充值、订阅套餐、阶梯折扣与兑换码活动，账单明细一目了然。',
+    descEn: 'Pay strictly for actual token consumption or fixed per-request rates with subscriptions, promo codes, and auditable usage logs.',
+  },
+  {
+    tag: 'ECOSYSTEM',
+    titleZh: '开箱即用适配主流 AI 工具',
+    titleEn: 'Works Out-of-the-Box with Every Client',
+    descZh: '完美兼容 Claude Code、Codex CLI、Cursor、Cherry Studio、Dify、LangChain 与 OpenWebUI，复制 Key 即可开跑。',
+    descEn: 'Ready for Claude Code, Codex CLI, Cursor, Cherry Studio, Dify, LangChain, and OpenWebUI—just drop in your Base URL and API key.',
+  },
+]
+---
+<BaseLayout
+  titleZh="首页"
+  titleEn="Home"
+  descriptionZh={siteConfig.brand.heroSubtitle.zh}
+  descriptionEn={siteConfig.brand.heroSubtitle.en}
+  currentPath="/"
+>
+  <!-- Hero -->
+  <section class="relative overflow-hidden border-b border-[var(--border)] bg-grid-surface">
+    <div class="hero-glow pointer-events-none absolute inset-0"></div>
+    <div class="relative mx-auto max-w-6xl px-4 pb-20 pt-14 sm:px-6 sm:pb-24 sm:pt-20">
+      <div class="mx-auto max-w-3xl text-center">
+        <div class="flex justify-center">
+          <HeroLiveBadge client:load />
+        </div>
+
+        <h1 class="mt-6 text-4xl font-bold tracking-tight sm:text-5xl lg:text-6xl">
+          <span data-i18n-lang="zh">{siteConfig.brand.heroTitle.zh}</span>
+          <span data-i18n-lang="en">{siteConfig.brand.heroTitle.en}</span>
+        </h1>
+
+        <p class="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-[var(--fg-muted)] sm:text-lg">
+          <span data-i18n-lang="zh">{siteConfig.brand.heroSubtitle.zh}</span>
+          <span data-i18n-lang="en">{siteConfig.brand.heroSubtitle.en}</span>
+        </p>
+
+        <div class="mt-8 flex flex-wrap items-center justify-center gap-3">
+          <a
+            href={siteConfig.consoleRoutes.signUp}
+            class="inline-flex h-11 items-center gap-2 rounded-xl bg-[var(--fg)] px-6 text-sm font-semibold text-[var(--bg)] shadow-sm transition-opacity hover:opacity-90"
+          >
+            <span data-i18n-lang="zh">免费获取 API Key</span>
+            <span data-i18n-lang="en">Get Your API Key</span>
+            <span aria-hidden="true">→</span>
+          </a>
+          <a
+            href="/docs"
+            class="inline-flex h-11 items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] px-6 text-sm font-semibold text-[var(--fg)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-subtle)]"
+          >
+            <span data-i18n-lang="zh">30 秒接入文档</span>
+            <span data-i18n-lang="en">Quickstart Docs</span>
+          </a>
+          <a
+            href="/pricing"
+            class="inline-flex h-11 items-center gap-2 rounded-xl border border-transparent px-4 text-sm font-medium text-[var(--fg-muted)] hover:text-[var(--fg)]"
+          >
+            <span data-i18n-lang="zh">查看模型定价</span>
+            <span data-i18n-lang="en">View Pricing</span>
+          </a>
+        </div>
+      </div>
+
+      <div class="mx-auto mt-12 max-w-4xl">
+        <CodeShowcase client:load />
+      </div>
+
+      <div class="mt-10">
+        <LiveStatsStrip client:visible />
+      </div>
+    </div>
+  </section>
+
+  <!-- Core Capabilities Bento -->
+  <section class="mx-auto max-w-6xl px-4 py-20 sm:px-6">
+    <div class="max-w-2xl">
+      <p class="text-xs font-semibold uppercase tracking-wider text-[var(--accent)]">
+        <span data-i18n-lang="zh">为什么选择我们</span>
+        <span data-i18n-lang="en">Built for Production</span>
+      </p>
+      <h2 class="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">
+        <span data-i18n-lang="zh">为高并发、严要求生产环境打造的 AI 基础设施</span>
+        <span data-i18n-lang="en">Production-Grade AI Infrastructure Without the Glue Code</span>
+      </h2>
+    </div>
+
+    <div class="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {features.map((f) => (
+        <div class="card-surface card-surface-hover p-6">
+          <span class="code-block inline-block rounded-md bg-[var(--accent-soft)] px-2 py-0.5 text-[10px] font-semibold tracking-wider text-[var(--accent)]">
+            {f.tag}
+          </span>
+          <h3 class="mt-3.5 text-base font-semibold tracking-tight">
+            <span data-i18n-lang="zh">{f.titleZh}</span>
+            <span data-i18n-lang="en">{f.titleEn}</span>
+          </h3>
+          <p class="mt-2 text-xs leading-relaxed text-[var(--fg-muted)]">
+            <span data-i18n-lang="zh">{f.descZh}</span>
+            <span data-i18n-lang="en">{f.descEn}</span>
+          </p>
+        </div>
+      ))}
+    </div>
+  </section>
+
+  <!-- Live Featured Models -->
+  <section class="border-y border-[var(--border)] bg-[var(--bg-subtle)]">
+    <div class="mx-auto max-w-6xl px-4 py-20 sm:px-6">
+      <FeaturedModels client:visible />
+    </div>
+  </section>
+
+  <!-- Bottom CTA -->
+  <section class="mx-auto max-w-6xl px-4 py-20 sm:px-6">
+    <div class="card-surface relative overflow-hidden p-8 text-center sm:p-14">
+      <div class="hero-glow pointer-events-none absolute inset-0"></div>
+      <div class="relative mx-auto max-w-2xl">
+        <h2 class="text-2xl font-bold tracking-tight sm:text-3xl">
+          <span data-i18n-lang="zh">准备好让你的 AI 服务更稳更快了吗？</span>
+          <span data-i18n-lang="en">Ready to Ship Faster and More Reliable AI?</span>
+        </h2>
+        <p class="mt-3 text-sm text-[var(--fg-muted)] sm:text-base">
+          <span data-i18n-lang="zh">立即登录控制台生成专属令牌，替换一行 Base URL 即可开启统一模型调度。</span>
+          <span data-i18n-lang="en">Create your API key in Console and switch your Base URL in seconds.</span>
+        </p>
+        <div class="mt-7 flex flex-wrap items-center justify-center gap-3">
+          <a
+            href={siteConfig.consoleRoutes.dashboard}
+            class="inline-flex h-11 items-center gap-2 rounded-xl bg-[var(--fg)] px-6 text-sm font-semibold text-[var(--bg)] hover:opacity-90"
+          >
+            <span data-i18n-lang="zh">进入控制台</span>
+            <span data-i18n-lang="en">Open Console</span>
+            <span aria-hidden="true">→</span>
+          </a>
+          <a
+            href="/model-status"
+            class="inline-flex h-11 items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-6 text-sm font-semibold text-[var(--fg)] hover:border-[var(--border-strong)]"
+          >
+            <span data-i18n-lang="zh">查看实时状态监控</span>
+            <span data-i18n-lang="en">Check Live Status</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

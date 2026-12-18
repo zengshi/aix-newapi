@@ -99,7 +99,13 @@ type RelayInfo struct {
 	UsePrice               bool
 	RelayMode              int
 	OriginModelName        string
-	ResponseModel          *ResponseModel
+	// RoutingModelName is the active model used for channel selection and
+	// upstream mapping during hidden backend fallback; empty uses OriginModelName.
+	RoutingModelName  string
+	FallbackUsed      bool
+	FallbackRuleName  string
+	MaskResponseModel bool
+	ResponseModel     *ResponseModel
 
 	// BillingModelName is the pricing identity for this request. It is kept
 	// separate from OriginModelName and UpstreamModelName so virtual pricing
@@ -312,7 +318,7 @@ func (info *RelayInfo) InitChannelMeta(c *gin.Context) {
 		ChannelCreateTime:    c.GetInt64("channel_create_time"),
 		ParamOverride:        paramOverride,
 		HeadersOverride:      headerOverride,
-		UpstreamModelName:    common.GetContextKeyString(c, constant.ContextKeyOriginalModel),
+		UpstreamModelName:    info.GetRoutingModelName(),
 		IsModelMapped:        false,
 		SupportStreamOptions: false,
 	}
@@ -337,7 +343,7 @@ func (info *RelayInfo) InitChannelMeta(c *gin.Context) {
 	if (channelType == constant.ChannelTypeAdvancedCustom || providerPlugin) &&
 		!channelMeta.ChannelSetting.PassThroughBodyEnabled &&
 		c.Request != nil && c.Request.URL != nil {
-		route, matched := channelMeta.ChannelOtherSettings.AdvancedCustom.MatchPathForModel(common.NormalizeRelayPath(c.Request.URL.Path), info.OriginModelName)
+		route, matched := channelMeta.ChannelOtherSettings.AdvancedCustom.MatchPathForModel(common.NormalizeRelayPath(c.Request.URL.Path), info.GetRoutingModelName())
 		if matched && route.PassThroughBodyEnabled {
 			channelMeta.ChannelSetting.PassThroughBodyEnabled = true
 		}
@@ -371,7 +377,7 @@ func (info *RelayInfo) InitChannelMeta(c *gin.Context) {
 	// reset some fields based on channel meta
 	// 重置某些字段，例如模型名称等
 	if info.Request != nil {
-		info.Request.SetModelName(info.OriginModelName)
+		info.Request.SetModelName(info.GetRoutingModelName())
 	}
 }
 
@@ -634,6 +640,10 @@ func genBaseRelayInfo(c *gin.Context, request dto.Request) *RelayInfo {
 	}
 	reasoningEffort := reasoningEffortFromRequest(request)
 	originModelName := common.GetContextKeyString(c, constant.ContextKeyOriginalModel)
+	routingModelName := common.GetContextKeyString(c, constant.ContextKeyRoutingModel)
+	if routingModelName == "" {
+		routingModelName = originModelName
+	}
 	info := &RelayInfo{
 		Request:         request,
 		ReasoningEffort: reasoningEffort,
@@ -645,7 +655,8 @@ func genBaseRelayInfo(c *gin.Context, request dto.Request) *RelayInfo {
 		UserQuota:  common.GetContextKeyInt(c, constant.ContextKeyUserQuota),
 		UserEmail:  common.GetContextKeyString(c, constant.ContextKeyUserEmail),
 
-		OriginModelName: originModelName,
+		OriginModelName:  originModelName,
+		RoutingModelName: routingModelName,
 
 		TokenId:        common.GetContextKeyInt(c, constant.ContextKeyTokenId),
 		TokenKey:       common.GetContextKeyString(c, constant.ContextKeyTokenKey),
@@ -871,6 +882,18 @@ var _ convmeta.Meta = (*RelayInfo)(nil)
 func (info *RelayInfo) GetOriginModelName() string {
 	if info == nil {
 		return ""
+	}
+	return info.OriginModelName
+}
+
+// GetRoutingModelName returns the active target model used for channel
+// selection and upstream mapping, falling back to OriginModelName.
+func (info *RelayInfo) GetRoutingModelName() string {
+	if info == nil {
+		return ""
+	}
+	if info.RoutingModelName != "" {
+		return info.RoutingModelName
 	}
 	return info.OriginModelName
 }

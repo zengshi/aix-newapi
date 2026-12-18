@@ -1,0 +1,30 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro'
+import { StatusMonitor } from '@/components/StatusMonitor'
+---
+<BaseLayout
+  titleZh="服务状态监控"
+  titleEn="Service Status"
+  descriptionZh="实时查看各厂商大模型接口的健康状态、探测延迟与历史可用率走势。"
+  descriptionEn="Live availability, latency metrics, and historical health bars for monitored AI models."
+  currentPath="/model-status"
+>
+  <section class="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
+    <div class="mb-8 max-w-2xl">
+      <p class="text-xs font-semibold uppercase tracking-wider text-[var(--accent)]">
+        <span data-i18n-lang="zh">全天候可用性观测</span>
+        <span data-i18n-lang="en">Live Telemetry</span>
+      </p>
+      <h1 class="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">
+        <span data-i18n-lang="zh">模型实时健康状态</span>
+        <span data-i18n-lang="en">Live Model Health Status</span>
+      </h1>
+      <p class="mt-2.5 text-sm text-[var(--fg-muted)]">
+        <span data-i18n-lang="zh">数据直接来自后台持续状态探针（/api/state-monitor），每分钟自动更新。</span>
+        <span data-i18n-lang="en">Powered directly by backend model health probes (/api/state-monitor) with automatic 60s refresh.</span>
+      </p>
+    </div>
+
+    <StatusMonitor client:load />
+  </section>
+</BaseLayout>

@@ -1,0 +1,30 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro'
+import { CouponCenter } from '@/components/CouponCenter'
+---
+<BaseLayout
+  titleZh="领券与活动中心"
+  titleEn="Promotions & Coupons"
+  descriptionZh="查询并领取平台最新公开额度兑换码，一键前往钱包兑换使用。"
+  descriptionEn="Claim active campaign credit coupons and redeem them directly in your Console wallet."
+  currentPath="/coupon"
+>
+  <section class="mx-auto max-w-4xl px-4 py-12 sm:px-6 sm:py-16">
+    <div class="mb-8 max-w-2xl">
+      <p class="text-xs font-semibold uppercase tracking-wider text-[var(--accent)]">
+        <span data-i18n-lang="zh">限时福利</span>
+        <span data-i18n-lang="en">Promotions</span>
+      </p>
+      <h1 class="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">
+        <span data-i18n-lang="zh">活动与兑换码中心</span>
+        <span data-i18n-lang="en">Campaigns & Credit Coupons</span>
+      </h1>
+      <p class="mt-2.5 text-sm text-[var(--fg-muted)]">
+        <span data-i18n-lang="zh">实时联动后台活动兑换码接口（/api/coupon），复制后即可在控制台钱包中一键兑换额度。</span>
+        <span data-i18n-lang="en">Connected directly to /api/coupon. Copy any available code and redeem it in Console → Wallet.</span>
+      </p>
+    </div>
+
+    <CouponCenter client:load />
+  </section>
+</BaseLayout>

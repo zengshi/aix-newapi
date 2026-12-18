@@ -12,7 +12,7 @@ export function PolicyDecisionRecord(props: {
     <ol aria-label={t('Request decision flow')} className='space-y-0 text-sm'>
       {(props.events ?? []).map((event, index) => (
         <li
-          key={`${event.attempt}:${event.channel_id ?? 0}:${event.decision.action}:${event.decision.reason}:${event.rule ?? ''}`}
+          key={`${index}:${event.attempt}:${event.channel_id ?? 0}:${event.model ?? ''}:${event.decision.action}:${event.decision.reason}:${event.rule ?? ''}`}
           className='border-border relative ml-3 min-w-0 border-l pb-5 pl-6 last:border-transparent last:pb-1'
         >
           <span
@@ -29,6 +29,7 @@ export function PolicyDecisionRecord(props: {
             }
           >
             {policyLabel(t, event.decision.reason)}
+            {event.model ? ` · ${event.model}` : ''}
             {event.channel_id
               ? ` · ${props.channelNames?.[event.channel_id] ?? `#${event.channel_id}`}`
               : ''}

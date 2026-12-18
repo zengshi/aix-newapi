@@ -36,10 +36,12 @@ type ChannelPin struct {
 type ChannelFilterKind string
 
 const (
-	FilterRequestPath        ChannelFilterKind = "request_path"
-	FilterTaskPluginEndpoint ChannelFilterKind = "task_plugin_endpoint"
-	FilterTaskPluginIdentity ChannelFilterKind = "task_plugin_identity"
-	FilterResponsesWebSocket ChannelFilterKind = "responses_websocket"
+	FilterRequestPath          ChannelFilterKind = "request_path"
+	FilterTaskPluginEndpoint   ChannelFilterKind = "task_plugin_endpoint"
+	FilterTaskPluginIdentity   ChannelFilterKind = "task_plugin_identity"
+	FilterResponsesWebSocket   ChannelFilterKind = "responses_websocket"
+	FilterChannelIDAllowList   ChannelFilterKind = "channel_id_allow_list"
+	FilterChannelIDExcludeList ChannelFilterKind = "channel_id_exclude_list"
 )
 
 type ChannelFilter struct {
@@ -51,6 +53,8 @@ type ChannelFilter struct {
 	// TaskPluginRelayOnly excludes endpoint candidates after an ordinary relay
 	// channel wins selection, so retries keep using the same protocol handler.
 	TaskPluginRelayOnly bool
+	AllowedChannelIDs   []int
+	ExcludedChannelIDs  []int
 }
 
 type ChannelConstraints struct {
@@ -69,6 +73,27 @@ func (cc *ChannelConstraints) AddFilter(f ChannelFilter) {
 	if cc == nil {
 		return
 	}
+	cc.Filters = append(cc.Filters, f)
+}
+
+func (cc *ChannelConstraints) RemoveFilter(kind ChannelFilterKind) {
+	if cc == nil || len(cc.Filters) == 0 {
+		return
+	}
+	kept := cc.Filters[:0]
+	for _, f := range cc.Filters {
+		if f.Kind != kind {
+			kept = append(kept, f)
+		}
+	}
+	cc.Filters = kept
+}
+
+func (cc *ChannelConstraints) ReplaceFilter(f ChannelFilter) {
+	if cc == nil {
+		return
+	}
+	cc.RemoveFilter(f.Kind)
 	cc.Filters = append(cc.Filters, f)
 }
 

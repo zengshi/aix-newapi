@@ -73,6 +73,32 @@ export function policyLabel(t: TFunction, value: string): string {
       return t('Prefer the original channel, allow switching')
     case 'strict':
       return t('Require the original channel')
+    case 'model_fallback':
+      return t('Hidden model fallback')
+    case 'fallback_no_channel':
+      return t('Switched to backup model because no channel was available')
+    case 'fallback_rate_limit':
+      return t('Switched to backup model after rate limit (429)')
+    case 'fallback_timeout':
+      return t('Switched to backup model after upstream timeout')
+    case 'fallback_status_matched':
+      return t('Switched to backup model on matched error status')
+    case 'fallback_context_length':
+      return t('Switched to backup model after context length exceeded')
+    case 'fallback_channel_error':
+      return t('Switched to backup model after channel error')
+    case 'fallback_cooldown':
+      return t('Skipped target in circuit breaker cooldown')
+    case 'fallback_cooldown_probe':
+      return t('Admitted half-open cooldown probe')
+    case 'client_canceled':
+      return t('Client canceled the request')
+    case 'response_already_written':
+      return t('Fallback skipped after response started streaming')
+    case 'non_fallbackable_error':
+      return t('Error is excluded from fallback')
+    case 'fallback_trigger_unmatched':
+      return t('Error did not match fallback triggers')
     default:
       return value
   }

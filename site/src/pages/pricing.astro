@@ -1,0 +1,30 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro'
+import { PricingExplorer } from '@/components/PricingExplorer'
+---
+<BaseLayout
+  titleZh="模型与实时定价"
+  titleEn="Models & Pricing"
+  descriptionZh="实时同步网关最新模型目录与分组倍率，支持按厂商、计费方式与关键词快速检索。"
+  descriptionEn="Live model directory and group multipliers synced directly from your gateway."
+  currentPath="/pricing"
+>
+  <section class="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
+    <div class="mb-8 max-w-2xl">
+      <p class="text-xs font-semibold uppercase tracking-wider text-[var(--accent)]">
+        <span data-i18n-lang="zh">实时透明定价</span>
+        <span data-i18n-lang="en">Live Pricing Directory</span>
+      </p>
+      <h1 class="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">
+        <span data-i18n-lang="zh">模型目录与实时费率</span>
+        <span data-i18n-lang="en">Models & Real-Time Pricing</span>
+      </h1>
+      <p class="mt-2.5 text-sm text-[var(--fg-muted)]">
+        <span data-i18n-lang="zh">所有模型与倍率直接同步自后台计费中心，切换不同分组可实时预览折后单价。</span>
+        <span data-i18n-lang="en">All models and multipliers sync live from the billing engine. Switch groups to preview effective rates.</span>
+      </p>
+    </div>
+
+    <PricingExplorer client:load />
+  </section>
+</BaseLayout>

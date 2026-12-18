@@ -36,8 +36,16 @@ export type HealthSettings = {
     | 'auto_ban_only'
     | 'passive_recovery'
 }
+export type ModelFallbackSettings = {
+  'model_fallback_setting.enabled': boolean
+  'model_fallback_setting.default_mask_response_model': boolean
+  'model_fallback_setting.default_cooldown_seconds': number
+  'model_fallback_setting.default_failure_threshold': number
+  'model_fallback_setting.rules': string
+}
 export type RequestPolicySettings = RetrySettings &
   HealthSettings &
+  ModelFallbackSettings &
   Pick<ChannelAffinitySettings, keyof ChannelAffinitySettings>
 
 export const defaultRequestPolicySettings: RequestPolicySettings = {
@@ -60,4 +68,9 @@ export const defaultRequestPolicySettings: RequestPolicySettings = {
   'channel_affinity_setting.max_entries': 100000,
   'channel_affinity_setting.default_ttl_seconds': 3600,
   'channel_affinity_setting.rules': '[]',
+  'model_fallback_setting.enabled': false,
+  'model_fallback_setting.default_mask_response_model': true,
+  'model_fallback_setting.default_cooldown_seconds': 30,
+  'model_fallback_setting.default_failure_threshold': 3,
+  'model_fallback_setting.rules': '[]',
 }

@@ -22,6 +22,7 @@ import (
 // the runtime globals updated by the same write never disagree with it.
 type RequestPolicySnapshot struct {
 	Affinity        operation_setting.ChannelAffinitySetting
+	ModelFallback   operation_setting.ModelFallbackSetting
 	RetryTimes      int
 	RetryCodes      []operation_setting.StatusCodeRange
 	DisableCodes    []operation_setting.StatusCodeRange
@@ -38,6 +39,7 @@ func requestPolicyDefaultOptions() map[string]string {
 	defaults := make(map[string]string)
 	for prefix, value := range map[string]any{
 		"channel_affinity_setting.": operation_setting.GetChannelAffinitySetting(),
+		"model_fallback_setting.":   operation_setting.GetModelFallbackSetting(),
 		"monitor_setting.":          operation_setting.GetMonitorSetting(),
 	} {
 		fields, err := config.ConfigToMap(value)
@@ -59,7 +61,7 @@ func requestPolicyDefaultOptions() map[string]string {
 }
 
 func IsRequestPolicyOption(key string) bool {
-	if strings.HasPrefix(key, "channel_affinity_setting.") {
+	if strings.HasPrefix(key, "channel_affinity_setting.") || strings.HasPrefix(key, "model_fallback_setting.") {
 		return true
 	}
 	switch key {
@@ -93,6 +95,7 @@ func BuildRequestPolicy(options map[string]string) (*RequestPolicySnapshot, erro
 	maps.Copy(raw, options)
 	snapshot := &RequestPolicySnapshot{Options: raw}
 	affinityFields := map[string]string{}
+	fallbackFields := map[string]string{}
 	for key, value := range raw {
 		if field, ok := strings.CutPrefix(key, "channel_affinity_setting."); ok {
 			switch field {
@@ -101,6 +104,13 @@ func BuildRequestPolicy(options map[string]string) (*RequestPolicySnapshot, erro
 				return nil, fmt.Errorf("unknown affinity option: %s", key)
 			}
 			affinityFields[field] = value
+		} else if field, ok := strings.CutPrefix(key, "model_fallback_setting."); ok {
+			switch field {
+			case "enabled", "default_mask_response_model", "default_cooldown_seconds", "default_failure_threshold", "rules":
+			default:
+				return nil, fmt.Errorf("unknown model fallback option: %s", key)
+			}
+			fallbackFields[field] = value
 		}
 	}
 	// Decode through JSON so malformed scalar/array values cannot be silently ignored.
@@ -119,6 +129,22 @@ func BuildRequestPolicy(options map[string]string) (*RequestPolicySnapshot, erro
 	}
 	if err := common.Unmarshal(encoded, &snapshot.Affinity); err != nil {
 		return nil, err
+	}
+	if len(fallbackFields) > 0 {
+		fallbackJSON := map[string]json.RawMessage{}
+		for key, value := range fallbackFields {
+			fallbackJSON[key] = json.RawMessage(value)
+		}
+		encodedFallback, err := common.Marshal(fallbackJSON)
+		if err != nil {
+			return nil, err
+		}
+		if err := common.Unmarshal(encodedFallback, &snapshot.ModelFallback); err != nil {
+			return nil, err
+		}
+		if err := operation_setting.ValidateModelFallbackSetting(&snapshot.ModelFallback); err != nil {
+			return nil, err
+		}
 	}
 	snapshot.RetryTimes, err = strconv.Atoi(raw["RetryTimes"])
 	if err != nil || snapshot.RetryTimes < 0 || snapshot.RetryTimes == math.MaxInt {

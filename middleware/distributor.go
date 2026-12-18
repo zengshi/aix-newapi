@@ -98,6 +98,8 @@ func Distribute() func(c *gin.Context) {
 				}
 			}
 		}
+		routingModel := modelRequest.Model
+		var fallbackPlan *service.ModelFallbackPlan
 		if pinned || shouldSelectChannel {
 			usingGroup := common.GetContextKeyString(c, constant.ContextKeyUsingGroup)
 			var selectErr *service.ChannelSelectError
@@ -108,7 +110,13 @@ func Distribute() func(c *gin.Context) {
 					}
 				}
 			}
-			if channel == nil {
+			if !pinned && channel == nil {
+				fallbackPlan = service.BuildModelFallbackPlan(c, modelRequest.Model, usingGroup)
+			}
+			if fallbackPlan != nil {
+				service.SetModelFallbackPlan(c, fallbackPlan)
+				channel, routingModel, selectErr = selectInitialFallbackChannel(c, fallbackPlan, requestPath)
+			} else if channel == nil {
 				channel, _, selectErr = service.SelectChannelForRequest(c, modelRequest.Model, &service.RetryParam{
 					Ctx:         c,
 					ModelName:   modelRequest.Model,
@@ -118,6 +126,9 @@ func Distribute() func(c *gin.Context) {
 				})
 			}
 			if selectErr != nil {
+				if fallbackPlan != nil {
+					service.ClearFallbackTargetFilters(c)
+				}
 				if selectErr.FilterKind == taskdto.FilterTaskPluginIdentity {
 					logTaskPluginChannelDecision(c, selectErr.Channel, modelRequest.Model, "channel_rejected", "identity_mismatch")
 				}
@@ -132,10 +143,12 @@ func Distribute() func(c *gin.Context) {
 			}
 		}
 		common.SetContextKey(c, constant.ContextKeyRequestStartTime, time.Now())
-		SetupContextForSelectedChannel(c, channel, modelRequest.Model)
+		SetupContextForSelectedChannelWithRouting(c, channel, modelRequest.Model, routingModel)
 		c.Next()
 		if channel != nil && c.Writer != nil && c.Writer.Status() < http.StatusBadRequest {
-			service.RecordChannelAffinity(c, channel.Id)
+			if plan := service.GetModelFallbackPlan(c); plan == nil || !plan.FallbackUsed {
+				service.RecordChannelAffinity(c, channel.Id)
+			}
 		}
 	}
 }
@@ -618,8 +631,121 @@ func getTaskOriginModelName(c *gin.Context) string {
 	return ""
 }
 
+func selectInitialFallbackChannel(c *gin.Context, plan *service.ModelFallbackPlan, requestPath string) (*model.Channel, string, *service.ChannelSelectError) {
+	breaker := service.DefaultModelFallbackBreaker()
+	var primaryErr *service.ChannelSelectError
+	firstCooldownIdx := -1
+	for idx, target := range plan.Targets {
+		targetGroup := plan.EffectiveGroupFor(target)
+		if !target.IsPrimary {
+			if !plan.Rule.Trigger.NoChannel || !service.TargetMatchesTrigger(target, "no_channel") {
+				continue
+			}
+		}
+		allowed, _ := breaker.AllowTarget(target.Model, targetGroup)
+		if !allowed {
+			if firstCooldownIdx < 0 {
+				firstCooldownIdx = idx
+			}
+			plan.AddRecord(service.FallbackTargetRecord{
+				TargetIndex: idx,
+				Model:       target.Model,
+				Group:       targetGroup,
+				Outcome:     "skipped_cooldown",
+				Reason:      "fallback_cooldown",
+			})
+			service.RecordFallbackEvent(c, target.Model, idx, targetGroup, plan.Rule.Name, "skip", "fallback_cooldown", "model_fallback")
+			continue
+		}
+		service.ResetAutoGroupCursor(c)
+		service.ApplyFallbackTargetFilters(c, target, breaker)
+		ch, _, selectErr := service.SelectChannelForRequest(c, target.Model, &service.RetryParam{
+			Ctx:         c,
+			ModelName:   target.Model,
+			TokenGroup:  targetGroup,
+			RequestPath: requestPath,
+			Retry:       common.GetPointer(0),
+		})
+		if selectErr == nil && ch != nil {
+			plan.ActiveIndex = idx
+			plan.ExecutedModel = target.Model
+			plan.ExecutedGroup = targetGroup
+			plan.FallbackUsed = !target.IsPrimary
+			if !target.IsPrimary {
+				service.RecordFallbackEvent(c, target.Model, idx, targetGroup, plan.Rule.Name, "fallback", "fallback_no_channel", "model_fallback")
+			}
+			return ch, target.Model, nil
+		}
+		if target.IsPrimary && primaryErr == nil {
+			primaryErr = selectErr
+			msg := selectErr.Message
+			if selectErr.NoAvailableChannel {
+				msg = noAvailableChannelMessage(c, plan.OriginalGroup, plan.RequestedModel, selectErr.MessageID)
+			} else if selectErr.MessageID != "" {
+				msg = i18n.T(c, selectErr.MessageID, selectErr.Params)
+			}
+			plan.PrimaryError = types.NewErrorWithStatusCode(errors.New(msg), selectErr.Code, selectErr.StatusCode, types.ErrOptionWithSkipRetry())
+		}
+		plan.AddRecord(service.FallbackTargetRecord{
+			TargetIndex: idx,
+			Model:       target.Model,
+			Group:       targetGroup,
+			Outcome:     "no_channel",
+			Reason:      "fallback_no_channel",
+			StatusCode:  selectErr.StatusCode,
+		})
+		if target.IsPrimary && !plan.Rule.Trigger.NoChannel {
+			return nil, plan.RequestedModel, primaryErr
+		}
+	}
+	// If every target was in cooldown, admit the first cooling target as a probe so traffic never deadlocks.
+	if firstCooldownIdx >= 0 {
+		target := plan.Targets[firstCooldownIdx]
+		targetGroup := plan.EffectiveGroupFor(target)
+		service.ResetAutoGroupCursor(c)
+		service.ApplyFallbackTargetFilters(c, target, nil)
+		ch, _, selectErr := service.SelectChannelForRequest(c, target.Model, &service.RetryParam{
+			Ctx:         c,
+			ModelName:   target.Model,
+			TokenGroup:  targetGroup,
+			RequestPath: requestPath,
+			Retry:       common.GetPointer(0),
+		})
+		if selectErr == nil && ch != nil {
+			plan.ActiveIndex = firstCooldownIdx
+			plan.ExecutedModel = target.Model
+			plan.ExecutedGroup = targetGroup
+			plan.FallbackUsed = !target.IsPrimary
+			service.RecordFallbackEvent(c, target.Model, firstCooldownIdx, targetGroup, plan.Rule.Name, "probe", "fallback_cooldown_probe", "model_fallback")
+			return ch, target.Model, nil
+		}
+		if primaryErr == nil {
+			primaryErr = selectErr
+		}
+	}
+	if primaryErr != nil {
+		return nil, plan.RequestedModel, primaryErr
+	}
+	return nil, plan.RequestedModel, &service.ChannelSelectError{
+		StatusCode:         http.StatusServiceUnavailable,
+		Code:               types.ErrorCodeModelNotFound,
+		MessageID:          i18n.MsgDistributorNoAvailableChannel,
+		Params:             map[string]any{"Group": plan.OriginalGroup, "Model": plan.RequestedModel},
+		NoAvailableChannel: true,
+	}
+}
+
 func SetupContextForSelectedChannel(c *gin.Context, channel *model.Channel, modelName string) *types.NewAPIError {
-	c.Set("original_model", modelName) // for retry
+	return SetupContextForSelectedChannelWithRouting(c, channel, modelName, modelName)
+}
+
+func SetupContextForSelectedChannelWithRouting(c *gin.Context, channel *model.Channel, originModel, routingModel string) *types.NewAPIError {
+	if routingModel == "" {
+		routingModel = originModel
+	}
+	c.Set("original_model", originModel) // always keep requested model for billing and logs
+	common.SetContextKey(c, constant.ContextKeyRoutingModel, routingModel)
+	modelName := routingModel
 	expectedPlugin := c.GetString("expected_task_plugin_key")
 	if channel == nil {
 		logTaskPluginChannelDecision(c, nil, modelName, "channel_rejected", "nil_channel")
