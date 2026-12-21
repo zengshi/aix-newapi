@@ -138,6 +138,12 @@ var stateMonitorHistory = struct {
 	loaded bool
 }{checks: make(map[string][]model.StateMonitorCheck)}
 
+var stateMonitorRefresh = struct {
+	sync.Mutex
+	running    bool
+	lastStarted time.Time
+}{}
+
 func getStateMonitorOptions() stateMonitorOptions {
 	options := stateMonitorOptions{
 		Title:           "AIHub Status Monitor",
@@ -544,6 +550,52 @@ func buildStateMonitorHistory(groups []model.StateMonitorGroup, options stateMon
 
 const stateMonitorMaxConcurrentChecks = 4
 
+func scheduleStateMonitorRefresh(groups []model.StateMonitorGroup, options stateMonitorOptions) {
+	now := time.Now()
+	stateMonitorRefresh.Lock()
+	if stateMonitorRefresh.running ||
+		(!stateMonitorRefresh.lastStarted.IsZero() && now.Sub(stateMonitorRefresh.lastStarted) < options.Interval) {
+		stateMonitorRefresh.Unlock()
+		return
+	}
+	stateMonitorRefresh.running = true
+	stateMonitorRefresh.lastStarted = now
+	stateMonitorRefresh.Unlock()
+
+	go func() {
+		defer func() {
+			stateMonitorRefresh.Lock()
+			stateMonitorRefresh.running = false
+			stateMonitorRefresh.Unlock()
+		}()
+
+		client := &http.Client{Timeout: options.Timeout}
+		semaphore := make(chan struct{}, stateMonitorMaxConcurrentChecks)
+		var checks sync.WaitGroup
+		jobIndex := 0
+		for groupIndex := range groups {
+			group := &groups[groupIndex]
+			for modelIndex := range group.Models {
+				monitored := &group.Models[modelIndex]
+				groupSnapshot := *group
+				modelSnapshot := *monitored
+				currentJob := jobIndex
+				jobIndex++
+				checks.Go(func() {
+					if options.RequestStagger > 0 && currentJob > 0 {
+						time.Sleep(time.Duration(currentJob%stateMonitorMaxConcurrentChecks) * options.RequestStagger)
+					}
+					semaphore <- struct{}{}
+					result := checkStateMonitorModel(context.Background(), client, groupSnapshot, modelSnapshot, options)
+					<-semaphore
+					saveStateMonitorCheck(result)
+				})
+			}
+		}
+		checks.Wait()
+	}()
+}
+
 func checkStateMonitorModel(ctx context.Context, client *http.Client, group model.StateMonitorGroup, monitored model.StateMonitorModel, options stateMonitorOptions) stateMonitorResult {
 	result := stateMonitorResult{GroupID: group.ID, Group: group.Name, Model: monitored.Name, Name: monitored.Name, CheckedAt: time.Now()}
 	baseURL := strings.TrimRight(group.BaseURL, "/")
@@ -625,31 +677,8 @@ func GetStateMonitorStatus(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"success": false, "message": err.Error()})
 		return
 	}
-	groups = discoverStateMonitorModels(c.Request.Context(), groups, options)
-	client := &http.Client{Timeout: options.Timeout}
-	semaphore := make(chan struct{}, stateMonitorMaxConcurrentChecks)
-	var checks sync.WaitGroup
-	jobIndex := 0
-	for groupIndex := range groups {
-		group := &groups[groupIndex]
-		for modelIndex := range group.Models {
-			monitored := &group.Models[modelIndex]
-			groupSnapshot := *group
-			modelSnapshot := *monitored
-			currentJob := jobIndex
-			jobIndex++
-			checks.Go(func() {
-				if options.RequestStagger > 0 && currentJob > 0 {
-					time.Sleep(time.Duration(currentJob%stateMonitorMaxConcurrentChecks) * options.RequestStagger)
-				}
-				semaphore <- struct{}{}
-				result := checkStateMonitorModel(c.Request.Context(), client, groupSnapshot, modelSnapshot, options)
-				<-semaphore
-				saveStateMonitorCheck(result)
-			})
-		}
-	}
-	checks.Wait()
+	groups = discoverStateMonitorModels(context.Background(), groups, options)
+	scheduleStateMonitorRefresh(groups, options)
 	responses, summary := buildStateMonitorHistory(groups, options)
 	c.JSON(http.StatusOK, gin.H{"success": true, "data": gin.H{
 		"enabled": true, "title": options.Title, "icon": options.Icon,
@@ -698,7 +727,7 @@ func GetStateMonitorHistory(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"success": false, "message": err.Error()})
 		return
 	}
-	groups = discoverStateMonitorModels(c.Request.Context(), groups, options)
+	groups = discoverStateMonitorModels(context.Background(), groups, options)
 	responses, summary := buildStateMonitorHistory(groups, options)
 	c.JSON(http.StatusOK, gin.H{"success": true, "data": gin.H{
 		"enabled": true, "title": options.Title, "icon": options.Icon,

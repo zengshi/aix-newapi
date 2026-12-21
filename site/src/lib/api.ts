@@ -45,6 +45,7 @@ export interface PricingItem {
   enable_groups?: string[]
   supported_endpoint_types?: string[]
   billing_mode?: string
+  billing_expr?: string
 }
 
 export interface PricingResponse {

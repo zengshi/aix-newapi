@@ -1,11 +1,9 @@
 import { Activity, AlertTriangle, CheckCircle2, Clock, RefreshCw, XCircle } from 'lucide-react'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 import {
   fetchStateMonitorHistory,
-  fetchStateMonitorStatus,
   type StateMonitorHistory,
-  type StateMonitorStatus,
 } from '@/lib/api'
 import { pickText, useSiteLang } from '@/lib/i18n'
 
@@ -40,18 +38,19 @@ export function StatusMonitor() {
   const [lang] = useSiteLang()
   const [hours, setHours] = useState<number>(720)
   const [loading, setLoading] = useState(true)
-  const [statusData, setStatusData] = useState<StateMonitorStatus | null>(null)
+  const [loadError, setLoadError] = useState(false)
   const [historyData, setHistoryData] = useState<StateMonitorHistory | null>(null)
   const [lastUpdated, setLastUpdated] = useState<string>('')
+  const requestId = useRef(0)
 
   const load = useCallback(async (rangeHours: number) => {
+    const currentRequest = ++requestId.current
     setLoading(true)
-    const [status, history] = await Promise.all([
-      fetchStateMonitorStatus(),
-      fetchStateMonitorHistory(rangeHours),
-    ])
-    setStatusData(status)
+    setLoadError(false)
+    const history = await fetchStateMonitorHistory(rangeHours, AbortSignal.timeout(15_000))
+    if (currentRequest !== requestId.current) return
     setHistoryData(history)
+    setLoadError(!history)
     setLastUpdated(new Date().toLocaleTimeString())
     setLoading(false)
   }, [])
@@ -59,11 +58,14 @@ export function StatusMonitor() {
   useEffect(() => {
     void load(hours)
     const timer = window.setInterval(() => void load(hours), 60_000)
-    return () => window.clearInterval(timer)
+    return () => {
+      window.clearInterval(timer)
+      requestId.current++
+    }
   }, [hours, load])
 
-  const summary = historyData?.summary ?? statusData?.summary
-  const groups = historyData?.groups?.length ? historyData.groups : (statusData?.groups ?? [])
+  const summary = historyData?.summary
+  const groups = historyData?.groups ?? []
   const hasDown = Boolean(summary && summary.down > 0)
   const hasDegraded = Boolean(summary && !hasDown && summary.degraded > 0)
 
@@ -89,7 +91,7 @@ export function StatusMonitor() {
           <div>
             <p className="text-base font-semibold">
               {!summary
-                ? pickText(lang, '正在获取实时健康探针状态', 'Fetching live model health status')
+                ? pickText(lang, '正在加载监控历史', 'Loading monitor history')
                 : hasDown
                   ? pickText(lang, '部分模型探测异常', 'Partial model outage detected')
                   : hasDegraded
@@ -99,7 +101,7 @@ export function StatusMonitor() {
             <p className="text-xs text-[var(--fg-muted)]">
               {lastUpdated
                 ? pickText(lang, `最近更新：${lastUpdated} · 每 60 秒自动刷新`, `Last checked ${lastUpdated} · Auto-refreshes every 60s`)
-                : pickText(lang, '实时联动后台状态监控探针', 'Live synced with backend state monitor')}
+                : pickText(lang, '从监控历史记录更新', 'Updated from recorded monitor checks')}
             </p>
           </div>
         </div>
@@ -168,6 +170,16 @@ export function StatusMonitor() {
           <div className="card-surface h-40 animate-pulse bg-[var(--bg-subtle)]" />
           <div className="card-surface h-40 animate-pulse bg-[var(--bg-subtle)]" />
         </div>
+      ) : loadError ? (
+        <div className="card-surface p-10 text-center">
+          <Activity className="mx-auto size-8 text-[var(--fg-subtle)]" />
+          <p className="mt-3 text-sm font-medium">
+            {pickText(lang, '暂时无法读取监控历史', 'Unable to load monitor history')}
+          </p>
+          <p className="mt-1 text-xs text-[var(--fg-muted)]">
+            {pickText(lang, '请稍后重试，页面不会等待实时探针结束。', 'Please retry shortly. The page does not wait for live probes.')}
+          </p>
+        </div>
       ) : groups.length === 0 ? (
         <div className="card-surface p-10 text-center">
           <Activity className="mx-auto size-8 text-[var(--fg-subtle)]" />
@@ -217,7 +229,7 @@ export function StatusMonitor() {
                           )}
                           {typeof item.uptime === 'number' && (
                             <span className="font-medium text-[var(--fg)]">
-                              {item.uptime.toFixed(2)}%
+                              {(item.uptime <= 1 ? item.uptime * 100 : item.uptime).toFixed(2)}%
                             </span>
                           )}
                           <span
