@@ -41,7 +41,7 @@ const defaultContentSettings: ContentSettings = {
   monitor_slow_threshold_ms: 5000,
   monitor_request_stagger_ms: 100,
   monitor_retention_days: 30,
-  monitor_retention_hours: 24,
+  monitor_retention_hours: 720,
   monitor_chat_path: '/v1/chat/completions',
   monitor_prompt: 'Health check',
   DataExportEnabled: false,

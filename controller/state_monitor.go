@@ -147,12 +147,13 @@ func getStateMonitorOptions() stateMonitorOptions {
 		ChatPath:        "/v1/chat/completions",
 		Prompt:          "hi",
 		GroupName:       "Default",
-		Timeout:         120 * time.Second,
-		Interval:        10 * time.Minute,
-		SlowThresholdMs: 60001,
+		Timeout:         350 * time.Second,
+		Interval:        3 * time.Minute,
+		SlowThresholdMs: 150000,
 		RetentionDays:   30,
-		BucketMinutes:   5,
+		BucketMinutes:   60,
 		MaxTimeline:     720,
+		RequestStagger:  1 * time.Second,
 	}
 	common.OptionMapRWMutex.RLock()
 	options.BaseURL = common.OptionMap["monitor_base_url"]

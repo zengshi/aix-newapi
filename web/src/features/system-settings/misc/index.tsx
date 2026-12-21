@@ -26,11 +26,11 @@ const defaultMiscSettings: MiscSettings = {
   monitor_base_url: '',
   monitor_api_key: '',
   monitor_interval_ms: 180000,
-  monitor_timeout_ms: 120000,
-  monitor_slow_threshold_ms: 60001,
+  monitor_timeout_ms: 350000,
+  monitor_slow_threshold_ms: 150000,
   monitor_request_stagger_ms: 1000,
-  monitor_retention_days: 1,
-  monitor_retention_hours: 24,
+  monitor_retention_days: 30,
+  monitor_retention_hours: 720,
   monitor_chat_path: '/v1/chat/completions',
   monitor_prompt: 'hi',
   monitor_group_name: 'Default',
@@ -39,8 +39,8 @@ const defaultMiscSettings: MiscSettings = {
   monitor_icon: '',
   monitor_default_language: 'zh-CN',
   monitor_detect_language_by_ip: true,
-  monitor_bucket_minutes: 5,
-  monitor_max_timeline_buckets: 96,
+  monitor_bucket_minutes: 60,
+  monitor_max_timeline_buckets: 720,
 }
 
 export function MiscSettingsPage() {
