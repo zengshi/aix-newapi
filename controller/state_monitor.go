@@ -135,6 +135,7 @@ type stateMonitorOptions struct {
 var stateMonitorHistory = struct {
 	sync.RWMutex
 	checks map[string][]model.StateMonitorCheck
+	loaded bool
 }{checks: make(map[string][]model.StateMonitorCheck)}
 
 func getStateMonitorOptions() stateMonitorOptions {
@@ -149,9 +150,9 @@ func getStateMonitorOptions() stateMonitorOptions {
 		Timeout:         120 * time.Second,
 		Interval:        10 * time.Minute,
 		SlowThresholdMs: 60001,
-		RetentionDays:   1,
+		RetentionDays:   30,
 		BucketMinutes:   5,
-		MaxTimeline:     96,
+		MaxTimeline:     720,
 	}
 	common.OptionMapRWMutex.RLock()
 	options.BaseURL = common.OptionMap["monitor_base_url"]
@@ -209,12 +210,12 @@ func getStateMonitorOptions() stateMonitorOptions {
 	options.SlowThresholdMs = int64(parseNonNegative("monitor_slow_threshold_ms", int(options.SlowThresholdMs)))
 	options.RequestStagger = time.Duration(parseNonNegative("monitor_request_stagger_ms", 0)) * time.Millisecond
 	options.RetentionDays = parseInt("monitor_retention_days", options.RetentionDays)
-	options.RetentionHours = parseInt("monitor_retention_hours", 24)
+	options.RetentionHours = parseInt("monitor_retention_hours", options.RetentionDays*24)
 	options.BucketMinutes = parseInt("monitor_bucket_minutes", options.BucketMinutes)
 	options.MaxTimeline = parseInt("monitor_max_timeline_buckets", options.MaxTimeline)
 	common.OptionMapRWMutex.RUnlock()
-	if options.Timeout > 2*time.Minute {
-		options.Timeout = 2 * time.Minute
+	if options.Timeout > 10*time.Minute {
+		options.Timeout = 10 * time.Minute
 	}
 	if options.Interval > 24*time.Hour {
 		options.Interval = 24 * time.Hour
@@ -226,6 +227,37 @@ func getStateMonitorOptions() stateMonitorOptions {
 		options.MaxTimeline = 1000
 	}
 	return options
+}
+
+// loadStateMonitorHistory restores the persisted timeline after a process
+// restart. The public status page must not lose its history when the API
+// container is recreated.
+func loadStateMonitorHistory(options stateMonitorOptions) error {
+	cutoff := time.Now().Add(-time.Duration(options.RetentionDays) * 24 * time.Hour)
+	stateMonitorHistory.Lock()
+	defer stateMonitorHistory.Unlock()
+	if stateMonitorHistory.loaded {
+		return nil
+	}
+
+	var checks []model.StateMonitorCheck
+	if err := model.DB.Where("checked_at >= ?", cutoff).Order("checked_at asc").Find(&checks).Error; err != nil {
+		return err
+	}
+	loaded := make(map[string][]model.StateMonitorCheck)
+	for _, check := range checks {
+		key := fmt.Sprintf("%d\x00%s", check.GroupID, check.Model)
+		loaded[key] = append(loaded[key], check)
+	}
+	stateMonitorHistory.checks = loaded
+	stateMonitorHistory.loaded = true
+
+	// Keep the table aligned with the configured retention window as well as
+	// the in-memory cache. This runs once per process start, not per probe.
+	if result := model.DB.Where("checked_at < ?", cutoff).Delete(&model.StateMonitorCheck{}); result.Error != nil {
+		common.SysError(common.LogText("state monitor history cleanup failed: %s", result.Error.Error()))
+	}
+	return nil
 }
 
 func stateMonitorRequestBaseURL(c *gin.Context) string {
@@ -386,10 +418,13 @@ func saveStateMonitorCheck(result stateMonitorResult) {
 		LatencyMs: result.Latency, StatusCode: result.StatusCode, Error: result.Error,
 		CheckedAt: result.CheckedAt,
 	}
+	if err := model.DB.Create(&check).Error; err != nil {
+		common.SysError(common.LogText("state monitor check persistence failed: %s", err.Error()))
+	}
 	key := fmt.Sprintf("%d\x00%s", result.GroupID, result.Model)
 	stateMonitorHistory.Lock()
 	rows := append(stateMonitorHistory.checks[key], check)
-	cutoff := time.Now().Add(-time.Duration(getStateMonitorOptions().RetentionHours) * time.Hour)
+	cutoff := time.Now().Add(-time.Duration(getStateMonitorOptions().RetentionDays) * 24 * time.Hour)
 	first := 0
 	for first < len(rows) && rows[first].CheckedAt.Before(cutoff) {
 		first++
@@ -577,6 +612,10 @@ func GetStateMonitorStatus(c *gin.Context) {
 		return
 	}
 	options := getStateMonitorOptions()
+	if err := loadStateMonitorHistory(options); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"success": false, "message": "failed to load monitor history"})
+		return
+	}
 	if strings.TrimSpace(options.BaseURL) == "" {
 		options.BaseURL = stateMonitorRequestBaseURL(c)
 	}
@@ -626,6 +665,10 @@ func GetStateMonitorHistory(c *gin.Context) {
 		return
 	}
 	options := getStateMonitorOptions()
+	if err := loadStateMonitorHistory(options); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"success": false, "message": "failed to load monitor history"})
+		return
+	}
 	if strings.TrimSpace(options.BaseURL) == "" {
 		options.BaseURL = stateMonitorRequestBaseURL(c)
 	}

@@ -5,9 +5,34 @@ const source = readFileSync(new URL('../../public/stc/index.html', import.meta.u
 const head = source.match(/<head[^>]*>([\s\S]*?)<\/head>/i)?.[1] ?? ''
 const body = source.match(/<body[^>]*>([\s\S]*?)<\/body>/i)?.[1] ?? ''
 const bodyClass = source.match(/<body[^>]*class="([^"]*)"/i)?.[1] ?? ''
+const navigation = `
+  <header class="sticky top-0 z-50 border-b border-blue-200/50 bg-white/85 backdrop-blur-xl">
+    <div class="mx-auto flex h-16 max-w-7xl items-center justify-between gap-5 px-4 sm:px-6 lg:px-8">
+      <a href="/" class="flex items-center gap-2.5 font-semibold tracking-tight" aria-label="AixRelay home">
+        <img src="/stc/logo-3.png" alt="AixRelay" class="h-8 w-8 object-contain" width="32" height="32" />
+        <span class="text-[15px] text-wine">AixRelay</span>
+      </a>
+      <nav class="hidden items-center gap-1 md:flex" aria-label="Primary navigation">
+        <a href="/pricing" class="rounded-lg px-3 py-2 text-sm font-medium text-wine/65 transition hover:bg-blue-50 hover:text-wine">Pricing</a>
+        <a href="/model-status" class="rounded-lg px-3 py-2 text-sm font-medium text-wine/65 transition hover:bg-blue-50 hover:text-wine">Model Status</a>
+        <a href="/docs" class="rounded-lg px-3 py-2 text-sm font-medium text-wine/65 transition hover:bg-blue-50 hover:text-wine">Docs</a>
+        <a href="/docs#blog" class="rounded-lg px-3 py-2 text-sm font-medium text-wine/65 transition hover:bg-blue-50 hover:text-wine">Developer Blog</a>
+      </nav>
+      <div class="hidden items-center gap-2 md:flex">
+        <a href="/sign-in" class="rounded-lg px-3 py-2 text-sm font-medium text-wine/65 transition hover:text-wine">Sign in</a>
+        <a href="/sign-up" class="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#1D6FFB] to-[#0BB5FF] px-4 py-2 text-sm font-semibold text-white shadow-glow transition hover:scale-[1.02]">Get API Key <span aria-hidden="true">→</span></a>
+      </div>
+      <div class="flex items-center gap-3 md:hidden">
+        <a href="/docs" class="text-sm font-medium text-wine/65">Docs</a>
+        <a href="/sign-in" class="inline-flex items-center rounded-full bg-gradient-to-r from-[#1D6FFB] to-[#0BB5FF] px-3.5 py-2 text-xs font-semibold text-white shadow-glow">Get API Key</a>
+      </div>
+    </div>
+  </header>
+`
+const bodyWithNavigation = body.replace('<main id="top">', `${navigation}<main id="top">`)
 ---
 <!doctype html>
 <html lang="en" class="scroll-smooth">
   <head set:html={head}></head>
-  <body class={bodyClass} set:html={body}></body>
+  <body class={bodyClass} set:html={bodyWithNavigation}></body>
 </html>

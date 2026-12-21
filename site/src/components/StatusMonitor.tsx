@@ -38,7 +38,7 @@ function statusBarColor(status: string): string {
 
 export function StatusMonitor() {
   const [lang] = useSiteLang()
-  const [hours, setHours] = useState<number>(24)
+  const [hours, setHours] = useState<number>(720)
   const [loading, setLoading] = useState(true)
   const [statusData, setStatusData] = useState<StateMonitorStatus | null>(null)
   const [historyData, setHistoryData] = useState<StateMonitorHistory | null>(null)
@@ -105,7 +105,7 @@ export function StatusMonitor() {
         </div>
 
         <div className="flex items-center gap-2">
-          {[6, 24, 72].map((h) => (
+          {[6, 24, 72, 720].map((h) => (
             <button
               key={h}
               type="button"
@@ -116,7 +116,7 @@ export function StatusMonitor() {
                   : 'border border-[var(--border)] bg-[var(--bg)] text-[var(--fg-muted)] hover:text-[var(--fg)]'
               }`}
             >
-              {h}h
+              {h === 720 ? '30d' : `${h}h`}
             </button>
           ))}
           <button
