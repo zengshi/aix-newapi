@@ -1,13 +1,148 @@
 ---
 import { readFileSync } from 'node:fs'
 
+import BaseLayout from '@/layouts/BaseLayout.astro'
+
 const source = readFileSync(new URL('../../public/stc/doc.html', import.meta.url), 'utf8')
-const head = source.match(/<head[^>]*>([\s\S]*?)<\/head>/i)?.[1] ?? ''
-const body = source.match(/<body[^>]*>([\s\S]*?)<\/body>/i)?.[1] ?? ''
-const bodyClass = source.match(/<body[^>]*class="([^"]*)"/i)?.[1] ?? ''
+const main = source.match(/<main[^>]*>([\s\S]*?)<\/main>/i)?.[1] ?? ''
 ---
-<!doctype html>
-<html lang="en" class="scroll-smooth">
-  <head set:html={head}></head>
-  <body class={bodyClass} set:html={body}></body>
-</html>
+<BaseLayout
+  titleZh="接入文档"
+  titleEn="AixRelay Chat API Documentation"
+  descriptionZh="使用 Python、Node.js 或 cURL 接入 AixRelay Chat Completions API，并查看客户端集成、流式响应、错误排查与成本估算指南。"
+  descriptionEn="Connect to the AixRelay Chat Completions API with Python, Node.js, or cURL. Explore client integrations, streaming, troubleshooting, and token cost guides."
+  currentPath="/docs"
+>
+  <div class="docs-page relative overflow-hidden bg-[var(--bg)]">
+    <div class="docs-grid-bg pointer-events-none absolute inset-x-0 top-0 h-[34rem]" aria-hidden="true"></div>
+    <div class="relative" set:html={main}></div>
+  </div>
+
+  <script is:inline>
+    document.querySelectorAll('[data-copy-target]').forEach((button) => {
+      button.addEventListener('click', async () => {
+        const target = document.getElementById(button.dataset.copyTarget)
+        if (!target) return
+        try {
+          await navigator.clipboard.writeText(target.textContent || '')
+          const original = button.textContent
+          button.textContent = 'Copied'
+          setTimeout(() => { button.textContent = original }, 1400)
+        } catch (_) {
+          button.textContent = 'Select to copy'
+          setTimeout(() => { button.textContent = 'Copy' }, 1400)
+        }
+      })
+    })
+  </script>
+</BaseLayout>
+
+<style is:global>
+  .docs-page {
+    min-height: 100%;
+    color: var(--fg-muted);
+  }
+
+  .docs-grid-bg {
+    background-image:
+      linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+    background-size: 40px 40px;
+    mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.72), transparent 94%);
+  }
+
+  .docs-page .text-wine,
+  .docs-page .text-wine\/70,
+  .docs-page .text-wine\/55,
+  .docs-page .text-wine\/45 {
+    color: var(--fg);
+  }
+
+  .docs-page .text-wine\/70,
+  .docs-page .text-wine\/55,
+  .docs-page .text-wine\/45 {
+    color: var(--fg-muted);
+  }
+
+  .docs-page .text-blue-600,
+  .docs-page .text-blue-700,
+  .docs-page .anchor-link {
+    color: var(--accent);
+  }
+
+  .docs-page .border-blue-100,
+  .docs-page .border-blue-100\/70,
+  .docs-page .border-blue-200\/40 {
+    border-color: var(--border);
+  }
+
+  .docs-page .divide-blue-100\/70 > :not([hidden]) ~ :not([hidden]) {
+    border-color: var(--border);
+  }
+
+  .docs-page .bg-blue-50\/60 {
+    background: var(--accent-soft);
+  }
+
+  .docs-page .glass {
+    border: 1px solid var(--border);
+    background: color-mix(in srgb, var(--bg-elevated) 88%, transparent);
+    backdrop-filter: blur(14px);
+  }
+
+  .docs-page .code-wrap {
+    border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--border));
+    border-radius: 14px;
+    background: #0b1734;
+    box-shadow: 0 18px 48px rgba(2, 132, 199, 0.1);
+  }
+
+  .docs-page .code-wrap pre {
+    overflow-x: auto;
+    padding: 1.25rem 1.35rem;
+    color: #d9e7ff;
+    font-size: 0.82rem;
+    line-height: 1.7;
+  }
+
+  .docs-page .code-wrap button {
+    position: absolute;
+    right: 0.75rem;
+    top: 0.65rem;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 0.5rem;
+    background: rgba(255, 255, 255, 0.08);
+    padding: 0.35rem 0.6rem;
+    color: #d9e7ff;
+    font-size: 0.72rem;
+  }
+
+  .docs-page .code-wrap button:hover {
+    background: rgba(255, 255, 255, 0.17);
+  }
+
+  .docs-page .doc-prose section,
+  .docs-page .doc-prose h2,
+  .docs-page .doc-prose h3 {
+    scroll-margin-top: 6rem;
+  }
+
+  .docs-page .doc-prose code:not(pre code) {
+    border-radius: 0.375rem;
+    background: var(--accent-soft);
+    padding: 0.15rem 0.35rem;
+    color: var(--accent);
+    font-size: 0.9em;
+  }
+
+  .docs-page .check-list li::before {
+    content: '✓';
+    margin-right: 0.6rem;
+    color: #059669;
+    font-weight: 700;
+  }
+
+  .dark .docs-page .code-wrap {
+    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.24);
+  }
+</style>
