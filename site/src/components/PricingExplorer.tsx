@@ -4,11 +4,87 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   fetchPricing,
   formatPerRequestUsd,
-  formatUsdPerMillion,
   type PricingItem,
   type PricingVendor,
 } from '@/lib/api'
 import { pickText, useSiteLang } from '@/lib/i18n'
+
+interface ReferenceRate {
+  input: number
+  output: number
+}
+
+const PUBLIC_REFERENCE_RATES: Record<string, ReferenceRate> = {
+  'glm-5.4': { input: 1.4, output: 4.4 },
+  'glm-5.3': { input: 1.4, output: 4.4 },
+  'qwen4-max': { input: 1.413, output: 4.24 },
+  hy4: { input: 0.83, output: 2.5 },
+}
+
+function formatDollar(value: number): string {
+  if (!Number.isFinite(value)) return '—'
+  if (value === 0) return '$0'
+  return `$${value.toFixed(4).replace(/0+$/, '').replace(/\.$/, '')}`
+}
+
+function extractBillingRate(expression: string | undefined, variable: 'p' | 'c'): number | null {
+  if (!expression) return null
+  const match = expression.match(new RegExp(`\\b${variable}\\s*\\*\\s*([0-9]+(?:\\.[0-9]+)?)`))
+  return match ? Number(match[1]) : null
+}
+
+function currentRates(item: PricingItem, groupRatio: number): ReferenceRate | null {
+  if (item.billing_mode === 'tiered_expr') {
+    const input = extractBillingRate(item.billing_expr, 'p')
+    const output = extractBillingRate(item.billing_expr, 'c')
+    if (input !== null && output !== null) {
+      return { input: input * groupRatio, output: output * groupRatio }
+    }
+    return null
+  }
+  return {
+    input: item.model_ratio * 2 * groupRatio,
+    output: item.model_ratio * (item.completion_ratio || 1) * 2 * groupRatio,
+  }
+}
+
+function savingsAmount(current: number, reference: number): string {
+  if (!Number.isFinite(current) || !Number.isFinite(reference) || reference <= 0) return '—'
+  const sign = current <= reference ? '−' : '+'
+  return `${sign}${formatDollar(Math.abs(reference - current))}`
+}
+
+function savingsLabel(current: number, reference: number): string {
+  if (!Number.isFinite(current) || !Number.isFinite(reference) || reference <= 0) return '—'
+  const percent = Math.round((1 - current / reference) * 100)
+  return percent >= 0 ? `${percent}%` : `${Math.abs(percent)}% higher`
+}
+
+function canonicalVendorName(name: string): string {
+  if (name === '智谱') return 'Z.AI'
+  if (name === '阿里巴巴') return 'Alibaba'
+  if (name === 'Tencent TokenHub') return 'Tencent'
+  return name
+}
+
+function displayVendorName(item: PricingItem, vendorMap: Map<number, string>): string {
+  const model = item.model_name.toLowerCase()
+  if (model === 'qwen4-max' || model.startsWith('qwen')) return 'Alibaba'
+  if (model === 'hy4' || model === 'hy4-flash' || model.startsWith('hunyuan')) return 'Tencent'
+  if (model.startsWith('glm-')) return 'Z.AI'
+  const vendor = (item.vendor_id && vendorMap.get(item.vendor_id)) || item.owner_by || '-'
+  return canonicalVendorName(vendor)
+}
+
+function RatePair({ rate }: { rate: ReferenceRate | null }) {
+  if (!rate) return <span className="text-[var(--fg-subtle)]">—</span>
+  return (
+    <div className="space-y-0.5 whitespace-nowrap">
+      <div><span className="mr-1 text-[var(--fg-subtle)]">In</span>{formatDollar(rate.input)}</div>
+      <div><span className="mr-1 text-[var(--fg-subtle)]">Out</span>{formatDollar(rate.output)}</div>
+    </div>
+  )
+}
 
 export function PricingExplorer() {
   const [lang] = useSiteLang()
@@ -17,9 +93,8 @@ export function PricingExplorer() {
   const [models, setModels] = useState<PricingItem[]>([])
   const [vendors, setVendors] = useState<PricingVendor[]>([])
   const [groupRatios, setGroupRatios] = useState<Record<string, number>>({})
-  const [usableGroups, setUsableGroups] = useState<Record<string, string>>({})
 
-  const [selectedGroup, setSelectedGroup] = useState<string>('default')
+  const selectedGroup = 'default'
   const [selectedVendor, setSelectedVendor] = useState<string>('all')
   const [billingFilter, setBillingFilter] = useState<'all' | 'token' | 'fixed'>('all')
   const [query, setQuery] = useState('')
@@ -37,15 +112,9 @@ export function PricingExplorer() {
     setModels(data.data ?? [])
     setVendors(data.vendors ?? [])
     const ratios = data.group_ratio ?? {}
-    const groups = data.usable_group ?? {}
     setGroupRatios(ratios)
-    setUsableGroups(groups)
-    const groupKeys = Object.keys(groups)
-    if (groupKeys.length > 0 && !groups[selectedGroup]) {
-      setSelectedGroup(groupKeys.includes('default') ? 'default' : groupKeys[0])
-    }
     setLoading(false)
-  }, [selectedGroup])
+  }, [])
 
   useEffect(() => {
     void load()
@@ -59,19 +128,16 @@ export function PricingExplorer() {
     return map
   }, [vendors])
 
-  const groupKeys = useMemo(() => {
-    const keys = Object.keys(usableGroups)
-    if (keys.length > 0) return keys
-    return Object.keys(groupRatios)
-  }, [usableGroups, groupRatios])
-
-  const activeGroupRatio = groupRatios[selectedGroup] ?? 1
+  const vendorOptions = useMemo(
+    () => [...new Set(vendors.map((vendor) => canonicalVendorName(vendor.name)))],
+    [vendors]
+  )
+  const activeGroupRatio = groupRatios.default ?? 1
 
   const filteredModels = useMemo(() => {
     const q = query.trim().toLowerCase()
     return models.filter((item) => {
       if (
-        selectedGroup &&
         item.enable_groups &&
         item.enable_groups.length > 0 &&
         !item.enable_groups.includes(selectedGroup) &&
@@ -80,10 +146,7 @@ export function PricingExplorer() {
         return false
       }
       if (selectedVendor !== 'all') {
-        const vName = item.vendor_id ? vendorMap.get(item.vendor_id) : item.owner_by
-        if (String(item.vendor_id ?? '') !== selectedVendor && vName !== selectedVendor) {
-          return false
-        }
+        if (displayVendorName(item, vendorMap) !== selectedVendor) return false
       }
       if (billingFilter === 'token' && item.quota_type !== 0) return false
       if (billingFilter === 'fixed' && item.quota_type !== 1) return false
@@ -131,9 +194,9 @@ export function PricingExplorer() {
               className="h-10 w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 text-sm outline-none focus:border-[var(--accent)]"
             >
               <option value="all">{pickText(lang, '全部厂商', 'All vendors')}</option>
-              {vendors.map((v) => (
-                <option key={v.id} value={String(v.id)}>
-                  {v.name}
+              {vendorOptions.map((vendor) => (
+                <option key={vendor} value={vendor}>
+                  {vendor}
                 </option>
               ))}
             </select>
@@ -163,32 +226,6 @@ export function PricingExplorer() {
           </div>
         </div>
 
-        {groupKeys.length > 0 && (
-          <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-[var(--border)] pt-3.5">
-            <span className="text-xs font-medium text-[var(--fg-muted)]">
-              {pickText(lang, '计费分组：', 'Group tier:')}
-            </span>
-            {groupKeys.map((g) => {
-              const ratio = groupRatios[g] ?? 1
-              const active = g === selectedGroup
-              return (
-                <button
-                  key={g}
-                  type="button"
-                  onClick={() => setSelectedGroup(g)}
-                  className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
-                    active
-                      ? 'bg-[var(--fg)] text-[var(--bg)]'
-                      : 'border border-[var(--border)] text-[var(--fg-muted)] hover:text-[var(--fg)]'
-                  }`}
-                >
-                  {usableGroups[g] || g}
-                  <span className="ml-1 opacity-75">({ratio}x)</span>
-                </button>
-              )
-            })}
-          </div>
-        )}
       </div>
 
       {loading ? (
@@ -231,8 +268,8 @@ export function PricingExplorer() {
             <span>
               {pickText(
                 lang,
-                `共匹配 ${filteredModels.length} 个模型（当前分组倍率 ${activeGroupRatio}x）`,
-                `Showing ${filteredModels.length} models (group multiplier ${activeGroupRatio}x)`
+                `共匹配 ${filteredModels.length} 个模型（USD / 百万 Token）`,
+                `Showing ${filteredModels.length} models (USD / 1M tokens)`
               )}
             </span>
           </div>
@@ -244,7 +281,7 @@ export function PricingExplorer() {
           ) : (
             <div className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--bg-elevated)]">
               <div className="overflow-x-auto">
-                <table className="w-full min-w-[680px] text-left text-sm">
+                <table className="w-full min-w-[900px] text-left text-sm">
                   <thead className="border-b border-[var(--border)] bg-[var(--bg-subtle)] text-xs text-[var(--fg-muted)]">
                     <tr>
                       <th className="px-4 py-3 font-medium">
@@ -256,20 +293,22 @@ export function PricingExplorer() {
                       <th className="px-4 py-3 font-medium">
                         {pickText(lang, '计费模式', 'Billing')}
                       </th>
-                      <th className="px-4 py-3 text-right font-medium">
-                        {pickText(lang, '输入价格 / 1M', 'Input / 1M')}
+                      <th className="px-4 py-3 font-medium">
+                        {pickText(lang, 'AixRelay 费率（输入 / 输出）', 'AixRelay rates (In / Out)')}
                       </th>
-                      <th className="px-4 py-3 text-right font-medium">
-                        {pickText(lang, '输出价格 / 1M', 'Output / 1M')}
+                      <th className="px-4 py-3 font-medium">
+                        {pickText(lang, '原价（输入 / 输出）', 'Reference (In / Out)')}
+                      </th>
+                      <th className="px-4 py-3 font-medium">
+                        {pickText(lang, '节省', 'Savings')}
                       </th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[var(--border)]">
                     {filteredModels.map((item) => {
-                      const vendorName =
-                        (item.vendor_id && vendorMap.get(item.vendor_id)) ||
-                        item.owner_by ||
-                        '-'
+                      const vendorName = displayVendorName(item, vendorMap)
+                      const current = currentRates(item, activeGroupRatio)
+                      const reference = PUBLIC_REFERENCE_RATES[item.model_name.toLowerCase()] ?? null
                       return (
                         <tr
                           key={item.model_name}
@@ -309,18 +348,29 @@ export function PricingExplorer() {
                                 : pickText(lang, '按量', 'Per token')}
                             </span>
                           </td>
-                          <td className="code-block px-4 py-3 text-right text-xs font-medium">
-                            {item.quota_type === 1
-                              ? `${formatPerRequestUsd(item.model_price, activeGroupRatio)} / req`
-                              : formatUsdPerMillion(item.model_ratio, activeGroupRatio)}
+                          <td className="code-block px-4 py-3 text-xs font-medium">
+                            {item.quota_type === 1 ? (
+                              `${formatPerRequestUsd(item.model_price, activeGroupRatio)} / req`
+                            ) : (
+                              <RatePair rate={current} />
+                            )}
                           </td>
-                          <td className="code-block px-4 py-3 text-right text-xs font-medium">
-                            {item.quota_type === 1
-                              ? '—'
-                              : formatUsdPerMillion(
-                                  item.model_ratio * (item.completion_ratio || 1),
-                                  activeGroupRatio
-                                )}
+                          <td className="code-block px-4 py-3 text-xs font-medium">
+                            <RatePair rate={item.quota_type === 1 ? null : reference} />
+                          </td>
+                          <td className="px-4 py-3 align-top text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+                            {item.quota_type === 1 || !reference || !current ? (
+                              '—'
+                            ) : (
+                              <div className="space-y-0.5 whitespace-nowrap">
+                                <div>
+                                  In {savingsAmount(current.input, reference.input)} ({savingsLabel(current.input, reference.input)})
+                                </div>
+                                <div>
+                                  Out {savingsAmount(current.output, reference.output)} ({savingsLabel(current.output, reference.output)})
+                                </div>
+                              </div>
+                            )}
                           </td>
                         </tr>
                       )
@@ -330,6 +380,17 @@ export function PricingExplorer() {
               </div>
             </div>
           )}
+          <p className="text-xs leading-6 text-[var(--fg-subtle)]">
+            {pickText(
+              lang,
+              '费率按每百万 Token 计。原价仅在可对应的公开参考价中展示；未核实的型号显示为 —。',
+              'Rates are per 1M tokens. Public reference prices are shown only where a matching rate is available; unverified models show —.'
+            )}
+            {' '}
+            <a className="underline hover:text-[var(--fg)]" href="https://www.alibabacloud.com/help/en/model-studio/model-pricing" target="_blank" rel="noreferrer">Alibaba</a>
+            {' · '}
+            <a className="underline hover:text-[var(--fg)]" href="https://docs.z.ai/guides/overview/pricing" target="_blank" rel="noreferrer">Z.AI</a>
+          </p>
         </>
       )}
     </div>
