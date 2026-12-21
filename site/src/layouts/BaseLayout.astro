@@ -70,7 +70,7 @@ const canonicalUrl = new URL(currentPath, siteConfig.brand.domain).toString()
     </script>
   </head>
   <body class="min-h-screen flex flex-col selection:bg-sky-500/25">
-    <SiteHeader client:load currentPath={currentPath} />
+    <SiteHeader client:load />
     <main class="flex-1">
       <slot />
     </main>

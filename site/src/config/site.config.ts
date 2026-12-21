@@ -57,10 +57,9 @@ export const siteConfig = {
   /** 导航菜单（可按需删减或排序） */
   navigation: [
     { href: '/pricing', label: { zh: '模型与定价', en: 'Pricing' } },
-    { href: '/model-status', label: { zh: '服务状态', en: 'Status' } },
+    { href: '/model-status', label: { zh: '服务状态', en: 'Model Status' } },
     { href: '/docs', label: { zh: '接入文档', en: 'Docs' } },
     { href: '/docs#blog', label: { zh: '开发者博客', en: 'Developer Blog' } },
-    { href: '/coupon', label: { zh: '领券活动', en: 'Promotions' } },
   ],
 
   /** 离线/首屏兜底核心指标（上线后会被 /api/pricing 与 /api/state-monitor/status 实时数据自动替换） */
