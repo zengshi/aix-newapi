@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OpenAI-Compatible Chat API Docs and Guides | AixRelay</title>
+  <meta name="description" content="Send Chat Completions requests to AixRelay with Python, Node.js, or cURL. Learn how to connect Open WebUI, stream replies, debug errors, and estimate token costs." />
+  <meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1" />
+  <meta name="author" content="AixRelay" />
+  <meta name="theme-color" content="#ffffff" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <link rel="canonical" href="https://aixrelay.com/docs" />
+  <link rel="alternate" hreflang="en" href="https://aixrelay.com/docs" />
+  <link rel="alternate" hreflang="x-default" href="https://aixrelay.com/docs" />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="AixRelay" />
+  <meta property="og:locale" content="en_US" />
+  <meta property="og:url" content="https://aixrelay.com/docs" />
+  <meta property="og:title" content="OpenAI-Compatible Chat API Docs and Guides | AixRelay" />
+  <meta property="og:description" content="Send Chat Completions requests to AixRelay with Python, Node.js, or cURL. Learn how to connect Open WebUI, stream replies, debug errors, and estimate token costs." />
+  <meta property="og:image" content="https://aixrelay.com/stc/logo-3.png" />
+  <meta property="og:image:alt" content="AixRelay logo" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="OpenAI-Compatible Chat API Docs and Guides | AixRelay" />
+  <meta name="twitter:description" content="SDK quickstarts, client setup, streaming, troubleshooting, and token cost examples for the AixRelay Chat Completions API." />
+  <meta name="twitter:image" content="https://aixrelay.com/stc/logo-3.png" />
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "TechArticle",
+          "@id": "https://aixrelay.com/stc/doc.html#article",
+          "url": "https://aixrelay.com/stc/doc.html",
+          "headline": "AixRelay Chat API documentation",
+          "description": "Send Chat Completions requests to AixRelay with Python, Node.js, or cURL. Learn how to connect Open WebUI, stream replies, debug errors, and estimate token costs.",
+          "image": "https://aixrelay.com/stc/logo-3.png",
+          "inLanguage": "en",
+          "dateModified": "2026-11-30",
+          "author": { "@type": "Organization", "@id": "https://aixrelay.com/stc/#organization", "name": "AixRelay", "url": "https://aixrelay.com/" },
+          "publisher": { "@id": "https://aixrelay.com/stc/#organization" },
+          "mainEntityOfPage": "https://aixrelay.com/stc/doc.html",
+          "about": { "@id": "https://aixrelay.com/stc/#service" }
+        },
+        {
+          "@type": "Blog",
+          "@id": "https://aixrelay.com/stc/doc.html#blog",
+          "name": "AixRelay Developer Blog",
+          "url": "https://aixrelay.com/stc/doc.html#blog",
+          "inLanguage": "en",
+          "publisher": { "@id": "https://aixrelay.com/stc/#organization" },
+          "blogPost": [
+            { "@id": "https://aixrelay.com/stc/open-webui-aixrelay.html#article" },
+            { "@id": "https://aixrelay.com/stc/python-streaming-chat-completions.html#article" },
+            { "@id": "https://aixrelay.com/stc/aixrelay-api-troubleshooting.html#article" },
+            { "@id": "https://aixrelay.com/stc/estimate-llm-token-costs.html#article" }
+          ]
+        }
+      ]
+    }
+  </script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: { wine: "#0d1b3e", coral: "#1D6FFB", apricot: "#0BB5FF" },
+          boxShadow: { glow: "0 0 44px rgba(29, 111, 251, 0.18)", warm: "0 0 38px rgba(11, 181, 255, 0.14)" }
+        }
+      }
+    };
+  </script>
+  <style>
+    html { overflow-x: hidden; }
+    body {
+      background:
+        radial-gradient(circle at 10% 0%, rgba(29, 111, 251, 0.07), transparent 27rem),
+        radial-gradient(circle at 92% 10%, rgba(11, 181, 255, 0.06), transparent 26rem),
+        #fff;
+      color: #0d1b3e;
+    }
+    .grid-bg {
+      background-image: linear-gradient(rgba(30, 41, 59, .022) 1px, transparent 1px), linear-gradient(90deg, rgba(29, 111, 251, .035) 1px, transparent 1px);
+      background-size: 48px 48px;
+      mask-image: linear-gradient(to bottom, rgba(0, 0, 0, .75), transparent 70%);
+    }
+    .glass { border: 1px solid rgba(29, 111, 251, .12); background: rgba(255, 255, 255, .82); backdrop-filter: blur(16px); }
+    .doc-prose section, .doc-prose h2 { scroll-margin-top: 6rem; }
+    .doc-prose h3 { scroll-margin-top: 6rem; }
+    .doc-prose code:not(pre code) { border-radius: .375rem; background: rgba(29, 111, 251, .08); padding: .15rem .35rem; color: #1558d0; font-size: .9em; }
+    .code-wrap { position: relative; overflow: hidden; border: 1px solid rgba(29, 111, 251, .14); border-radius: 1rem; background: #0b1734; box-shadow: 0 18px 48px rgba(29, 111, 251, .10); }
+    .code-wrap pre { overflow-x: auto; padding: 1.25rem 1.35rem; color: #d9e7ff; font-size: .82rem; line-height: 1.7; }
+    .code-wrap button { position: absolute; right: .75rem; top: .65rem; border: 1px solid rgba(255, 255, 255, .18); border-radius: .5rem; background: rgba(255, 255, 255, .08); padding: .35rem .6rem; color: #d9e7ff; font-size: .72rem; }
+    .code-wrap button:hover { background: rgba(255, 255, 255, .17); }
+    .anchor-link { color: #1558d0; font-weight: 600; }
+    .anchor-link:hover { color: #1D6FFB; }
+    .check-list li::before { content: "✓"; margin-right: .6rem; color: #059669; font-weight: 700; }
+  </style>
+</head>
+<body class="min-h-screen antialiased">
+  <div class="pointer-events-none fixed inset-0 -z-10 grid-bg"></div>
+
+  <header class="sticky top-0 z-20 border-b border-blue-100/70 bg-white/85 backdrop-blur-xl">
+    <div class="mx-auto flex max-w-7xl items-center justify-between gap-5 px-4 py-4 sm:px-6 lg:px-8">
+      <a href="/" class="flex items-center gap-3" aria-label="AixRelay home">
+        <img src="/stc/logo-3.png" alt="AixRelay logo" class="h-9 w-9 object-contain" width="36" height="36" />
+        <span class="text-lg font-semibold tracking-tight text-wine">AixRelay <span class="font-normal text-wine/45">Docs</span></span>
+      </a>
+      <nav class="hidden items-center gap-5 text-sm font-medium text-wine/60 md:flex" aria-label="Primary navigation">
+        <a href="#blog" class="transition hover:text-wine">Developer Blog</a>
+        <a href="/pricing" class="transition hover:text-wine">Pricing</a>
+        <a href="/model-status" class="transition hover:text-wine">Model Status</a>
+        <a href="https://aixrelay.com/sign-in" class="rounded-full bg-gradient-to-r from-[#1D6FFB] to-[#0BB5FF] px-4 py-2 font-semibold text-white shadow-glow transition hover:scale-[1.02]">Get API Key</a>
+      </nav>
+      <nav class="flex shrink-0 items-center gap-4 text-sm font-semibold text-blue-600 md:hidden" aria-label="Primary navigation">
+        <a href="#blog" class="hover:underline" aria-label="Developer Blog">Blog</a>
+        <a href="/" class="hover:underline">Home</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="px-4 pb-14 pt-16 sm:px-6 lg:px-8 lg:pt-24">
+      <div class="mx-auto max-w-7xl">
+        <div class="max-w-4xl">
+          <p class="text-sm font-semibold uppercase tracking-[.25em] text-blue-600">AixRelay API Documentation</p>
+          <h1 class="mt-5 text-4xl font-semibold tracking-tight text-wine sm:text-6xl">AixRelay Chat API documentation</h1>
+          <p class="mt-6 max-w-3xl text-lg leading-8 text-wine/65">Call <code>POST /v1/chat/completions</code> with Python, Node.js, or cURL. Set the base URL to <code>https://aixrelay.com/v1</code>, use your AixRelay API key, and choose a supported model ID.</p>
+          <div class="mt-8 flex flex-col gap-3 sm:flex-row">
+            <a href="https://aixrelay.com/sign-in" class="inline-flex items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#1D6FFB] to-[#0BB5FF] px-6 py-3 text-sm font-semibold text-white shadow-glow transition hover:scale-[1.02]">Get API Key <span aria-hidden="true">→</span></a>
+            <a href="#quickstart" class="inline-flex items-center justify-center gap-2 rounded-full border border-blue-200/40 bg-white/70 px-6 py-3 text-sm font-semibold text-wine shadow-warm transition hover:bg-white">Start with Quickstart <span aria-hidden="true">↓</span></a>
+            <a href="#blog" class="inline-flex items-center justify-center gap-2 px-4 py-3 text-sm font-semibold text-blue-700 hover:underline">Developer Blog <span aria-hidden="true">↓</span></a>
+          </div>
+        </div>
+        <div class="mt-12 grid gap-4 sm:grid-cols-3">
+          <div class="glass rounded-2xl p-5"><p class="text-xs font-semibold uppercase tracking-wider text-wine/45">Base URL</p><code class="mt-3 block text-sm font-semibold text-blue-700">https://aixrelay.com/v1</code></div>
+          <div class="glass rounded-2xl p-5"><p class="text-xs font-semibold uppercase tracking-wider text-wine/45">Protocol</p><p class="mt-3 text-sm font-semibold text-wine">HTTPS + JSON</p></div>
+          <div class="glass rounded-2xl p-5"><p class="text-xs font-semibold uppercase tracking-wider text-wine/45">Auth</p><p class="mt-3 text-sm font-semibold text-wine">Bearer API key</p></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="mx-auto grid max-w-7xl gap-12 px-4 pb-24 sm:px-6 lg:grid-cols-[220px_minmax(0,1fr)] lg:px-8">
+      <aside class="hidden lg:block">
+        <div class="sticky top-24 border-l border-blue-100 pl-5 text-sm text-wine/55">
+          <p class="mb-4 font-semibold text-wine">On this page</p>
+          <nav class="space-y-3" aria-label="Documentation sections">
+            <a href="#quickstart" class="block transition hover:text-blue-600">Quickstart</a>
+            <a href="#authentication" class="block transition hover:text-blue-600">Authentication</a>
+            <a href="#sdk-examples" class="block transition hover:text-blue-600">SDK examples</a>
+            <a href="#clients" class="block transition hover:text-blue-600">Client integrations</a>
+            <a href="#blog" class="block transition hover:text-blue-600">Developer Blog</a>
+            <a href="#routing" class="block transition hover:text-blue-600">Routing and data</a>
+            <a href="#request" class="block transition hover:text-blue-600">Chat completions</a>
+            <a href="#streaming" class="block transition hover:text-blue-600">Streaming</a>
+            <a href="#models" class="block transition hover:text-blue-600">Models and rates</a>
+            <a href="#errors" class="block transition hover:text-blue-600">Errors</a>
+            <a href="#production" class="block transition hover:text-blue-600">Production checklist</a>
+            <a href="#faq" class="block transition hover:text-blue-600">FAQ</a>
+          </nav>
+        </div>
+      </aside>
+
+      <article class="doc-prose min-w-0 max-w-4xl text-wine/70">
+        <section id="quickstart" class="border-b border-blue-100 pb-14">
+          <h2 class="text-3xl font-semibold tracking-tight text-wine">Quickstart</h2>
+          <p class="mt-4 leading-8">The fastest path is a single chat completion request. Create an account, generate an API key, select a model from the current catalog, and send your request to the AixRelay endpoint.</p>
+          <ol class="mt-7 grid gap-4 sm:grid-cols-3">
+            <li class="glass rounded-2xl p-5"><span class="text-sm font-semibold text-blue-600">01</span><h3 class="mt-3 font-semibold text-wine">Create a key</h3><p class="mt-2 text-sm leading-6">Sign in and create an API key from your dashboard. Treat it like a password.</p></li>
+            <li class="glass rounded-2xl p-5"><span class="text-sm font-semibold text-blue-600">02</span><h3 class="mt-3 font-semibold text-wine">Choose a model</h3><p class="mt-2 text-sm leading-6">Use a model ID shown in the live catalog and pricing table.</p></li>
+            <li class="glass rounded-2xl p-5"><span class="text-sm font-semibold text-blue-600">03</span><h3 class="mt-3 font-semibold text-wine">Send a request</h3><p class="mt-2 text-sm leading-6">Call <code>/chat/completions</code> with the OpenAI-compatible body.</p></li>
+          </ol>
+          <p class="mt-6 text-sm leading-7">Set <code>AIXRELAY_API_KEY</code> in your environment before running the examples.</p>
+          <div class="code-wrap mt-7">
+            <button type="button" data-copy-target="quickstart-code">Copy</button>
+            <pre><code id="quickstart-code">curl https://aixrelay.com/v1/chat/completions \
+  -H "Authorization: Bearer $AIXRELAY_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "glm-5.3",
+    "messages": [{"role": "user", "content": "Hello from AixRelay"}]
+  }'</code></pre>
+          </div>
+        </section>
+
+        <section id="authentication" class="border-b border-blue-100 py-14">
+          <h2 class="text-3xl font-semibold tracking-tight text-wine">Authentication</h2>
+          <p class="mt-4 leading-8">Send your key in the standard HTTP Authorization header on every API request. The value must use the <code>Bearer</code> scheme.</p>
+          <div class="mt-6 rounded-2xl border border-amber-200/70 bg-amber-50/70 p-5 text-sm leading-7 text-amber-950"><strong>Keep keys server-side.</strong> Do not place an API key in browser JavaScript, mobile app bundles, public repositories, client-side logs, or screenshots. If a key is exposed, revoke it and create a replacement.</div>
+          <div class="code-wrap mt-6">
+            <button type="button" data-copy-target="auth-code">Copy</button>
+            <pre><code id="auth-code">Authorization: Bearer YOUR_AIXRELAY_API_KEY
+Content-Type: application/json</code></pre>
+          </div>
+        </section>
+
+        <section id="sdk-examples" class="border-b border-blue-100 py-14">
+          <h2 class="text-3xl font-semibold tracking-tight text-wine">Use your existing SDK</h2>
+          <p class="mt-4 leading-8">AixRelay follows the familiar OpenAI chat completions shape. In a compatible client, set <code>base_url</code> or <code>baseURL</code> to <code>https://aixrelay.com/v1</code>, then select a supported model.</p>
+          <div class="mt-7 grid gap-6 xl:grid-cols-2">
+            <div>
+              <div class="mb-2 flex items-center justify-between"><h3 class="font-semibold text-wine">Python</h3><span class="text-xs text-wine/45">openai package</span></div>
+              <div class="code-wrap"><button type="button" data-copy-target="python-code">Copy</button><pre><code id="python-code">import os
+from openai import OpenAI
+
+client = OpenAI(
+    api_key=os.environ["AIXRELAY_API_KEY"],
+    base_url="https://aixrelay.com/v1",
+)
+
+response = client.chat.completions.create(
+    model="glm-5.3",
+    messages=[{"role": "user", "content": "Hello!"}],
+)
+print(response.choices[0].message.content)</code></pre></div>
+            </div>
+            <div>
+              <div class="mb-2 flex items-center justify-between"><h3 class="font-semibold text-wine">Node.js</h3><span class="text-xs text-wine/45">openai package</span></div>
+              <div class="code-wrap"><button type="button" data-copy-target="node-code">Copy</button><pre><code id="node-code">import OpenAI from "openai";
+
+const client = new OpenAI({
+  apiKey: process.env.AIXRELAY_API_KEY,
+  baseURL: "https://aixrelay.com/v1",
+});
+
+const response = await client.chat.completions.create({
+  model: "glm-5.3",
+  messages: [{ role: "user", content: "Hello!" }],
+});
+console.log(response.choices[0].message.content);</code></pre></div>
+            </div>
+          </div>
+          <p class="mt-6 text-sm leading-7">Using a coding or chat app instead? Follow the <a class="anchor-link" href="#clients">Cline, Cursor, and LobeChat setup guides</a>.</p>
+        </section>
+
+        <section id="clients" class="border-b border-blue-100 py-14">
+          <h2 class="text-3xl font-semibold tracking-tight text-wine">Client integrations</h2>
+          <p class="mt-4 leading-8">Set the base URL to <code>https://aixrelay.com/v1</code>, enter your AixRelay API key, and select or enter a model ID such as <code class="break-words">glm-5.3</code>. Choose a model that supports the capabilities your client needs.</p>
+          <div class="mt-7 grid gap-4 md:grid-cols-3">
+            <article class="glass rounded-2xl p-5">
+              <h3 class="font-semibold text-wine">Cline</h3>
+              <p class="mt-2 text-sm leading-7">Choose <strong>OpenAI Compatible</strong> in the provider settings, enter the gateway base URL and API key, then select a supported model. See the <a class="anchor-link" href="https://docs.cline.bot/provider-config/openai-compatible" target="_blank" rel="noopener">Cline provider guide</a>.</p>
+            </article>
+            <article class="glass rounded-2xl p-5">
+              <h3 class="font-semibold text-wine">Cursor</h3>
+              <p class="mt-2 text-sm leading-7">If your workspace exposes <strong>Override OpenAI Base URL</strong> in the model settings, set it to the gateway URL and enter your AixRelay key. Custom keys may not apply to every Cursor feature. See the <a class="anchor-link" href="https://cursor.com/help/models-and-usage/api-keys" target="_blank" rel="noopener">Cursor API key guide</a>.</p>
+            </article>
+            <article class="glass rounded-2xl p-5">
+              <h3 class="font-semibold text-wine">LobeChat</h3>
+              <p class="mt-2 text-sm leading-7">Add a custom OpenAI-compatible provider in the provider settings. Enter the base URL and key, then add the model ID to that provider. See the <a class="anchor-link" href="https://lobehub.com/docs/usage/providers/custom-provider" target="_blank" rel="noopener">LobeChat custom provider guide</a>.</p>
+            </article>
+          </div>
+          <p class="mt-6 text-sm leading-7">Keep API keys in the client or server secret store recommended by the tool. Do not publish keys in repositories, screenshots, browser bundles, or shared configuration files.</p>
+        </section>
+
+        <section id="blog" class="scroll-mt-24 border-b border-blue-100 py-14" aria-labelledby="blog-heading">
+          <h2 id="blog-heading" class="text-3xl font-semibold tracking-tight text-wine">Developer Blog</h2>
+          <p class="mt-3 text-sm leading-7">Set up a self-hosted chat UI, stream a terminal reply, trace a request that stops after two minutes, or estimate wallet usage from published rates.</p>
+          <div class="mt-7 grid gap-4 sm:grid-cols-2">
+            <article class="glass min-w-0 rounded-2xl p-5">
+              <h3 class="font-semibold text-wine"><a class="anchor-link underline decoration-blue-200 underline-offset-4" href="/stc/open-webui-aixrelay.html">Connect Open WebUI to AixRelay</a></h3>
+              <p class="mt-2 text-sm leading-7">Add AixRelay as an OpenAI-compatible connection in Open WebUI, select glm-5.3, and troubleshoot a missing model or failed verification.</p>
+            </article>
+            <article class="glass min-w-0 rounded-2xl p-5">
+              <h3 class="font-semibold text-wine"><a class="anchor-link underline decoration-blue-200 underline-offset-4" href="/stc/python-streaming-chat-completions.html">Stream Chat Completions with Python on AixRelay</a></h3>
+              <p class="mt-2 text-sm leading-7">Use the OpenAI Python SDK with AixRelay, print text as it arrives, and handle empty chunks, timeouts, and interrupted streams.</p>
+            </article>
+            <article class="glass min-w-0 rounded-2xl p-5">
+              <h3 class="font-semibold text-wine"><a class="anchor-link underline decoration-blue-200 underline-offset-4" href="/stc/aixrelay-api-troubleshooting.html">Troubleshoot AixRelay API Errors and Timeouts</a></h3>
+              <p class="mt-2 text-sm leading-7">Diagnose 401, 429, and timeout errors with a minimal request, safe retry rules, model status checks, and the details support needs.</p>
+            </article>
+            <article class="glass min-w-0 rounded-2xl p-5">
+              <h3 class="font-semibold text-wine"><a class="anchor-link underline decoration-blue-200 underline-offset-4" href="/stc/estimate-llm-token-costs.html">Estimate LLM API Costs from Token Usage</a></h3>
+              <p class="mt-2 text-sm leading-7">Calculate separate input and output costs per million tokens, budget for repeated chat requests, and compare estimates with AixRelay usage.</p>
+            </article>
+          </div>
+        </section>
+
+        <section id="routing" class="border-b border-blue-100 py-14">
+          <h2 class="text-3xl font-semibold tracking-tight text-wine">Routing and data handling</h2>
+          <p class="mt-4 leading-8">AixRelay uses compute we lease and manage, together with configured third-party provider routes. Some requests may be served through a configured provider route based on model availability, capacity, and service health. Provider names and route assignments can vary by model and account.</p>
+          <div class="mt-6 grid gap-4 md:grid-cols-2">
+            <div class="glass rounded-2xl p-5"><h3 class="font-semibold text-wine">Request content</h3><p class="mt-2 text-sm leading-7">AixRelay does not retain prompt or output content in its standard application logs after request processing. Content may be temporarily processed or accessed when needed to fulfill a request, troubleshoot an error, investigate abuse, protect the service, or comply with law.</p></div>
+            <div class="glass rounded-2xl p-5"><h3 class="font-semibold text-wine">Usage metadata</h3><p class="mt-2 text-sm leading-7">Usage metadata such as request status, model, token counts, latency, and account identifiers may be processed for billing, reliability, security, and abuse handling. Third-party routes remain subject to their applicable data policies. See the <a class="anchor-link" href="/stc/privacy.html">Privacy Policy</a>.</p></div>
+          </div>
+        </section>
+
+        <section id="request" class="border-b border-blue-100 py-14">
+          <h2 class="text-3xl font-semibold tracking-tight text-wine">Chat completions</h2>
+          <p class="mt-4 leading-8">The primary endpoint accepts a JSON request and returns an OpenAI-style completion object.</p>
+          <div class="mt-6 overflow-x-auto rounded-2xl border border-blue-100 bg-white/80">
+            <table class="w-full min-w-[620px] text-left text-sm"><caption class="sr-only">Chat completions request fields</caption><thead class="border-b border-blue-100 text-xs uppercase tracking-wide text-wine/50"><tr><th class="px-5 py-3">Field</th><th class="px-5 py-3">Type</th><th class="px-5 py-3">Description</th></tr></thead><tbody class="divide-y divide-blue-100/70"><tr><th class="px-5 py-3 font-mono font-semibold text-blue-700">model</th><td class="px-5 py-3">string</td><td class="px-5 py-3">Required model ID from the current AixRelay catalog.</td></tr><tr><th class="px-5 py-3 font-mono font-semibold text-blue-700">messages</th><td class="px-5 py-3">array</td><td class="px-5 py-3">Conversation messages with roles such as <code>system</code>, <code>user</code>, and <code>assistant</code>.</td></tr><tr><th class="px-5 py-3 font-mono font-semibold text-blue-700">temperature</th><td class="px-5 py-3">number</td><td class="px-5 py-3">Optional sampling control. Support can vary by model route.</td></tr><tr><th class="px-5 py-3 font-mono font-semibold text-blue-700">max_tokens</th><td class="px-5 py-3">integer</td><td class="px-5 py-3">Optional output limit. Keep it within the selected model's context and route limits.</td></tr><tr><th class="px-5 py-3 font-mono font-semibold text-blue-700">stream</th><td class="px-5 py-3">boolean</td><td class="px-5 py-3">Set to <code>true</code> to receive server-sent event chunks.</td></tr></tbody></table>
+          </div>
+          <div class="code-wrap mt-7"><button type="button" data-copy-target="json-code">Copy</button><pre><code id="json-code">{
+  "model": "glm-5.3",
+  "messages": [
+    {"role": "system", "content": "Answer clearly."},
+    {"role": "user", "content": "What is an API gateway?"}
+  ],
+  "temperature": 0.2,
+  "max_tokens": 512,
+  "stream": false
+}</code></pre></div>
+          <h3 class="mt-9 text-xl font-semibold text-wine">Response shape</h3>
+          <p class="mt-3 leading-8">A successful response contains an identifier, the selected model, one or more choices, and usage counters. Use the usage object for request-level token accounting when it is returned by the route.</p>
+          <div class="code-wrap mt-5"><button type="button" data-copy-target="response-code">Copy</button><pre><code id="response-code">{
+  "id": "chatcmpl_...",
+  "object": "chat.completion",
+  "model": "glm-5.3",
+  "choices": [{
+    "index": 0,
+    "message": {"role": "assistant", "content": "..."},
+    "finish_reason": "stop"
+  }],
+  "usage": {"prompt_tokens": 18, "completion_tokens": 42, "total_tokens": 60}
+}</code></pre></div>
+        </section>
+
+        <section id="streaming" class="border-b border-blue-100 py-14">
+          <h2 class="text-3xl font-semibold tracking-tight text-wine">Streaming responses</h2>
+          <p class="mt-4 leading-8">Set <code>stream</code> to <code>true</code> when your client should receive incremental output. The response uses server-sent event style chunks. Use an SDK's built-in streaming iterator where available, and handle the terminal <code>[DONE]</code> marker.</p>
+          <div class="code-wrap mt-7"><button type="button" data-copy-target="stream-code">Copy</button><pre><code id="stream-code">curl https://aixrelay.com/v1/chat/completions \
+  -H "Authorization: Bearer $AIXRELAY_API_KEY" \
+  -H "Content-Type: application/json" \
+  -N \
+  -d '{"model":"glm-5.3-flash","messages":[{"role":"user","content":"Stream a short answer."}],"stream":true}'</code></pre></div>
+          <p class="mt-5 rounded-2xl border border-blue-100 bg-blue-50/60 p-5 text-sm leading-7 text-wine/70">Streaming behavior, tool support, context limits, and response fields can vary by model route. Test the exact model and options you plan to use before production rollout.</p>
+        </section>
+
+        <section id="models" class="border-b border-blue-100 py-14">
+          <h2 class="text-3xl font-semibold tracking-tight text-wine">Models and rates</h2>
+          <p class="mt-4 leading-8">Use the live catalog as the source of truth for model availability, capabilities, route status, and current prices. The landing page includes a comparison preview in USD per 1 million input and output tokens.</p>
+          <div class="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <div class="glass rounded-xl px-4 py-3 font-mono text-sm">deepseek-v4.1-flash-1017</div>
+            <div class="glass rounded-xl px-4 py-3 font-mono text-sm">glm-5.3</div>
+            <div class="glass rounded-xl px-4 py-3 font-mono text-sm">glm-5.2</div>
+            <div class="glass rounded-xl px-4 py-3 font-mono text-sm">glm-5.3-flash</div>
+            <div class="glass rounded-xl px-4 py-3 font-mono text-sm">qwen3.8-max</div>
+            <div class="glass rounded-xl px-4 py-3 font-mono text-sm">mimo-v2.6-pro</div>
+            <div class="glass rounded-xl px-4 py-3 font-mono text-sm">kimi-k3.1-pro</div>
+            <div class="glass rounded-xl px-4 py-3 font-mono text-sm">kimi-k3</div>
+            <div class="glass rounded-xl px-4 py-3 font-mono text-sm">mimo-v2.6-flash</div>
+          </div>
+          <p class="mt-6 text-sm leading-7">AixRelay uses a prepaid wallet and pay-as-you-go billing. Check <a class="anchor-link" href="/pricing">current pricing</a> and <a class="anchor-link" href="/model-status">monitored model availability and latency</a> before sending production traffic.</p>
+        </section>
+
+        <section id="errors" class="border-b border-blue-100 py-14">
+          <h2 class="text-3xl font-semibold tracking-tight text-wine">Errors and troubleshooting</h2>
+          <p class="mt-4 leading-8">Handle non-2xx responses as errors and log the response status, request ID, model ID, and a safe summary of the failure. Never log the API key or full private prompts by default.</p>
+          <div class="mt-6 overflow-x-auto rounded-2xl border border-blue-100 bg-white/80"><table class="w-full min-w-[620px] text-left text-sm"><caption class="sr-only">Common AixRelay API error statuses</caption><thead class="border-b border-blue-100 text-xs uppercase tracking-wide text-wine/50"><tr><th class="px-5 py-3">Status</th><th class="px-5 py-3">Typical meaning</th><th class="px-5 py-3">What to check</th></tr></thead><tbody class="divide-y divide-blue-100/70"><tr><th class="px-5 py-3 font-mono text-blue-700">401</th><td class="px-5 py-3">Authentication failed</td><td class="px-5 py-3">Key exists, is active, and is sent as a Bearer token.</td></tr><tr><th class="px-5 py-3 font-mono text-blue-700">403</th><td class="px-5 py-3">Request not permitted</td><td class="px-5 py-3">Account status, model access, policy restrictions, or route permissions.</td></tr><tr><th class="px-5 py-3 font-mono text-blue-700">429</th><td class="px-5 py-3">Rate or capacity limit</td><td class="px-5 py-3">Back off with jitter, reduce concurrency, and check account or route limits.</td></tr><tr><th class="px-5 py-3 font-mono text-blue-700">400</th><td class="px-5 py-3">Invalid request</td><td class="px-5 py-3">Model ID, messages array, JSON encoding, or unsupported parameter.</td></tr><tr><th class="px-5 py-3 font-mono text-blue-700">5xx</th><td class="px-5 py-3">Service or upstream route failure</td><td class="px-5 py-3">Retry safe requests with backoff and try another supported route if appropriate.</td></tr></tbody></table></div>
+          <div class="mt-7 rounded-2xl border border-blue-100 bg-blue-50/60 p-5 text-sm leading-7"><strong class="text-wine">Retry safely.</strong> Use exponential backoff with jitter for transient 429 and 5xx responses. Only retry requests when your application can tolerate duplicate work, or attach your own idempotency strategy upstream.</div>
+        </section>
+
+        <section id="production" class="border-b border-blue-100 py-14">
+          <h2 class="text-3xl font-semibold tracking-tight text-wine">Production checklist</h2>
+          <ul class="check-list mt-6 space-y-3 text-sm leading-7">
+            <li>Store API keys in a server-side secret manager or environment variable.</li>
+            <li>Set request timeouts and handle streaming connections separately.</li>
+            <li>Use bounded concurrency and exponential backoff for transient failures.</li>
+            <li>Record request IDs, model IDs, status codes, latency, and token usage for support.</li>
+            <li>Review model licenses, route terms, pricing, and capacity before launch.</li>
+            <li>Keep prompts, outputs, and authorization headers out of ordinary application logs.</li>
+            <li>Monitor wallet balance and set an application-level spend alert.</li>
+          </ul>
+        </section>
+
+        <section id="faq" class="py-14">
+          <h2 class="text-3xl font-semibold tracking-tight text-wine">Documentation FAQ</h2>
+          <div class="mt-7 space-y-3">
+            <details class="glass rounded-2xl p-5"><summary class="cursor-pointer font-semibold text-wine">Where do I get an API key?</summary><p class="mt-3 text-sm leading-7">Use <a class="anchor-link" href="https://aixrelay.com/sign-in">Get API Key</a> to sign in or register, then create a key in your account dashboard.</p></details>
+            <details class="glass rounded-2xl p-5"><summary class="cursor-pointer font-semibold text-wine">Which endpoint should I configure in my SDK?</summary><p class="mt-3 text-sm leading-7">Set the OpenAI client base URL to <code>https://aixrelay.com/v1</code>. The chat completions path is appended by the SDK.</p></details>
+            <details class="glass rounded-2xl p-5"><summary class="cursor-pointer font-semibold text-wine">Are the models and rates fixed?</summary><p class="mt-3 text-sm leading-7">No. Model availability, capabilities, route capacity, and rates can change. Check the current catalog and pricing page before production use.</p></details>
+            <details class="glass rounded-2xl p-5"><summary class="cursor-pointer font-semibold text-wine">How can I get help?</summary><p class="mt-3 text-sm leading-7">Email <a class="anchor-link" href="mailto:support@aixrelay.com">support@aixrelay.com</a> with the request time, status code, model ID, and request ID. Do not include API keys or sensitive prompt content.</p></details>
+          </div>
+        </section>
+      </article>
+    </div>
+  </main>
+
+  <footer class="border-t border-blue-100 px-4 py-10 sm:px-6 lg:px-8">
+    <div class="mx-auto flex max-w-7xl flex-col gap-5 text-sm text-wine/55 sm:flex-row sm:items-center sm:justify-between">
+      <div class="flex items-center gap-3"><img src="/stc/logo-3.png" alt="AixRelay logo" class="h-8 w-8 object-contain" width="32" height="32" /><span>© 2026 AixRelay</span></div>
+      <nav class="flex flex-wrap gap-x-5 gap-y-2" aria-label="Footer navigation">
+        <a class="transition hover:text-wine" href="/">Home</a>
+        <a class="transition hover:text-wine" href="#blog">Developer Blog</a>
+        <a class="transition hover:text-wine" href="/pricing">Pricing</a>
+        <a class="transition hover:text-wine" href="/model-status">Model Status</a>
+        <a class="transition hover:text-wine" href="/stc/terms.html">Terms</a>
+        <a class="transition hover:text-wine" href="/stc/privacy.html">Privacy</a>
+        <a class="transition hover:text-wine" href="/stc/acceptable-use.html">Acceptable Use</a>
+        <a class="transition hover:text-wine" href="mailto:support@aixrelay.com">Support</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script>
+    document.querySelectorAll("[data-copy-target]").forEach((button) => {
+      button.addEventListener("click", async () => {
+        const target = document.getElementById(button.dataset.copyTarget);
+        if (!target) return;
+        try {
+          await navigator.clipboard.writeText(target.textContent);
+          const original = button.textContent;
+          button.textContent = "Copied";
+          setTimeout(() => { button.textContent = original; }, 1400);
+        } catch (_) {
+          button.textContent = "Select to copy";
+          setTimeout(() => { button.textContent = "Copy"; }, 1400);
+        }
+      });
+    });
+  </script>
+</body>
+</html>

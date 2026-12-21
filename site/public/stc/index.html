@@ -1,0 +1,1205 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AixRelay | OpenAI-Compatible API for Open-Weight Models</title>
+  <meta name="description" content="Run supported GLM, DeepSeek, Qwen, Kimi, Hunyuan, and MiMo models through the AixRelay OpenAI-compatible Chat Completions API. Pay per token with no subscription." />
+  <meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1" />
+  <meta name="author" content="AixRelay" />
+  <meta name="application-name" content="AixRelay" />
+  <meta name="theme-color" content="#ffffff" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <link rel="canonical" href="https://aixrelay.com/" />
+  <link rel="alternate" hreflang="en" href="https://aixrelay.com/" />
+  <link rel="alternate" hreflang="x-default" href="https://aixrelay.com/" />
+  <link rel="sitemap" type="application/xml" href="https://aixrelay.com/sitemap.xml" />
+
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="AixRelay" />
+  <meta property="og:locale" content="en_US" />
+  <meta property="og:url" content="https://aixrelay.com/" />
+  <meta property="og:title" content="AixRelay | OpenAI-Compatible API for Open-Weight Models" />
+  <meta property="og:description" content="Use one OpenAI-compatible Chat Completions API for supported models such as GLM, DeepSeek, and Qwen. Compare input and output rates and pay per token." />
+  <meta property="og:image" content="https://aixrelay.com/stc/logo-3.png" />
+  <meta property="og:image:alt" content="AixRelay logo" />
+  <meta property="og:image:type" content="image/png" />
+  <meta property="og:image:width" content="704" />
+  <meta property="og:image:height" content="704" />
+
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="AixRelay | OpenAI-Compatible API for Open-Weight Models" />
+  <meta name="twitter:description" content="An OpenAI-compatible Chat Completions API for supported models such as GLM, DeepSeek, and Qwen. Pay per token with no subscription." />
+  <meta name="twitter:image" content="https://aixrelay.com/stc/logo-3.png" />
+  <meta name="twitter:image:alt" content="AixRelay logo" />
+
+  <script src="/stc/clarity.js" defer></script>
+
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "Organization",
+          "@id": "https://aixrelay.com/#organization",
+          "name": "AixRelay",
+          "url": "https://aixrelay.com/",
+          "logo": {
+            "@type": "ImageObject",
+            "url": "https://aixrelay.com/stc/logo-3.png",
+            "width": 704,
+            "height": 704
+          },
+          "email": "support@aixrelay.com"
+        },
+        {
+          "@type": "WebSite",
+          "@id": "https://aixrelay.com/#website",
+          "url": "https://aixrelay.com/",
+          "name": "AixRelay",
+          "description": "A unified AI gateway for supported open-weight models.",
+          "publisher": { "@id": "https://aixrelay.com/#organization" },
+          "inLanguage": "en"
+        },
+        {
+          "@type": "WebPage",
+          "@id": "https://aixrelay.com/#webpage",
+          "url": "https://aixrelay.com/",
+          "name": "AixRelay | OpenAI-Compatible API for Open-Weight Models",
+          "description": "Run supported GLM, DeepSeek, Qwen, Kimi, Hunyuan, and MiMo models through the AixRelay OpenAI-compatible Chat Completions API. Pay per token with no subscription.",
+          "isPartOf": { "@id": "https://aixrelay.com/#website" },
+          "about": { "@id": "https://aixrelay.com/#service" },
+          "inLanguage": "en"
+        },
+        {
+          "@type": "Service",
+          "@id": "https://aixrelay.com/#service",
+          "name": "AixRelay AI Gateway",
+          "serviceType": "OpenAI-compatible AI gateway",
+          "provider": { "@id": "https://aixrelay.com/#organization" },
+          "url": "https://aixrelay.com/",
+          "description": "Use POST /v1/chat/completions with an AixRelay API key and a supported model ID. The SDK base URL is https://aixrelay.com/v1. Input and output token rates are listed separately.",
+          "subjectOf": { "@id": "https://aixrelay.com/docs#article" }
+        },
+        {
+          "@type": "ItemList",
+          "@id": "https://aixrelay.com/#models",
+          "name": "Selected AixRelay model rates",
+          "url": "https://aixrelay.com/#pricing",
+          "numberOfItems": 5,
+          "itemListElement": [
+            { "@type": "ListItem", "position": 1, "name": "glm-5.3" },
+            { "@type": "ListItem", "position": 2, "name": "deepseek-v4.1-flash-1017" },
+            { "@type": "ListItem", "position": 3, "name": "qwen3.8-max" },
+            { "@type": "ListItem", "position": 4, "name": "mimo-v2.6-pro" },
+            { "@type": "ListItem", "position": 5, "name": "kimi-k3.1-pro" }
+          ]
+        },
+        {
+          "@type": "FAQPage",
+          "@id": "https://aixrelay.com/#faq",
+          "url": "https://aixrelay.com/#faq",
+          "mainEntity": [
+            {
+              "@type": "Question",
+              "name": "What base URL should I use with the OpenAI SDK?",
+              "acceptedAnswer": { "@type": "Answer", "text": "Set the SDK base URL to https://aixrelay.com/v1, supply your AixRelay API key, and select a model ID such as glm-5.3. Send chat requests to POST /v1/chat/completions. See the API quickstart for Python, Node.js, and cURL examples." }
+            },
+            {
+              "@type": "Question",
+              "name": "Can I use AixRelay in production?",
+              "acceptedAnswer": { "@type": "Answer", "text": "You can integrate AixRelay into production applications. Before launch, review the model's capacity, current rate, license, and service terms for your workload." }
+            },
+            {
+              "@type": "Question",
+              "name": "Which models can I call through AixRelay?",
+              "acceptedAnswer": { "@type": "Answer", "text": "The catalog includes model families such as GLM, DeepSeek, Qwen, Kimi, Hunyuan, and MiMo. Check the live catalog for current model IDs, prices, and capabilities." }
+            },
+            {
+              "@type": "Question",
+              "name": "Do I need a credit card to get an API key?",
+              "acceptedAnswer": { "@type": "Answer", "text": "You can sign up and create an API key without a credit card. API usage is billed against your wallet balance. Sign in and open your wallet to see the payment methods available for your top-up." }
+            },
+            {
+              "@type": "Question",
+              "name": "Is use legal and compliant?",
+              "acceptedAnswer": { "@type": "Answer", "text": "Models are offered subject to their applicable licenses and AixRelay policies. Model licenses differ and may include commercial-use conditions. You are responsible for using the service lawfully and meeting requirements that apply to your application. See the Acceptable Use Policy for details." }
+            },
+            {
+              "@type": "Question",
+              "name": "How are rate limits and capacity managed?",
+              "acceptedAnswer": { "@type": "Answer", "text": "Limits may vary by account, API key, model, and available capacity. Check Model Status for current availability and latency, or contact support to confirm limits for your workload." }
+            },
+            {
+              "@type": "Question",
+              "name": "What if a model is unavailable?",
+              "acceptedAnswer": { "@type": "Answer", "text": "Check the service status page. Retry when safe or choose another supported model." }
+            },
+            {
+              "@type": "Question",
+              "name": "Do you store my request data?",
+              "acceptedAnswer": { "@type": "Answer", "text": "AixRelay's standard application logs do not retain prompts or model outputs after request processing. We may retain usage metadata for billing, reliability, security, and abuse prevention. See the Privacy Policy for details." }
+            }
+          ]
+        }
+      ]
+    }
+  </script>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            night: "#ffffff",
+            panel: "rgba(255, 255, 255, 0.75)",
+            stroke: "rgba(29, 111, 251, 0.15)",
+            coral: "#1D6FFB",
+            apricot: "#0BB5FF",
+            blush: "#1558d0",
+            tech: "#1D6FFB",
+            aqua: "#63c9ff",
+            wine: "#0d1b3e"
+          },
+          boxShadow: {
+            glow: "0 0 44px rgba(29, 111, 251, 0.22)",
+            warm: "0 0 38px rgba(11, 181, 255, 0.18)"
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- AOS animation library -->
+  <link rel="stylesheet" href="https://unpkg.com/aos@2.3.4/dist/aos.css" />
+
+  <style>
+    /* Lightweight visual helpers for the single-page landing page. */
+    html {
+      overflow-x: hidden;
+    }
+
+    body {
+      background:
+        radial-gradient(circle at 12% 0%, rgba(29, 111, 251, 0.05), transparent 28rem),
+        radial-gradient(circle at 88% 8%, rgba(11, 181, 255, 0.05), transparent 28rem),
+        #ffffff;
+      color: #0d1b3e;
+    }
+
+    .grid-bg {
+      background-image:
+        linear-gradient(rgba(30, 41, 59, 0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(29, 111, 251, 0.04) 1px, transparent 1px);
+      background-size: 48px 48px;
+      mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.9), transparent 82%);
+    }
+
+    .glass {
+      border: 1px solid rgba(29, 111, 251, 0.12);
+      background: rgba(255, 255, 255, 0.98);
+      backdrop-filter: blur(18px);
+    }
+
+    .code-scroll::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+
+    .code-scroll::-webkit-scrollbar-thumb {
+      background: rgba(29, 111, 251, 0.25);
+      border-radius: 999px;
+    }
+
+    /* Keep content readable if AOS is delayed or blocked by a CDN/network issue. */
+    body:not(.aos-ready) [data-aos] {
+      opacity: 1 !important;
+      transform: none !important;
+    }
+
+    main,
+    footer {
+      position: relative;
+      z-index: 2;
+    }
+
+    #relayCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+      opacity: 0.98;
+    }
+
+    .hero-veil {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background:
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.05) 30%, rgba(255, 255, 255, 0.08) 62%, rgba(255, 255, 255, 0.85)),
+        radial-gradient(ellipse 60% 50% at center, rgba(255, 255, 255, 0.6), transparent 70%);
+    }
+
+    .hero-copy {
+      text-shadow: 0 1px 2px rgba(255, 255, 255, 0.7);
+    }
+
+    #model-status-badge[data-state="up"] .status-dot { background: #059669; }
+    #model-status-badge[data-state="degraded"] .status-dot { background: #d97706; }
+    #model-status-badge[data-state="down"] .status-dot { background: #dc2626; }
+
+    .rate-model-id {
+      overflow-wrap: anywhere;
+    }
+
+    .price-breakdown {
+      display: inline-grid;
+      grid-template-columns: auto auto;
+      align-items: baseline;
+      column-gap: 0.375rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    @media (max-width: 359px) {
+      #pricing th,
+      #pricing td {
+        padding-inline: 0.375rem;
+      }
+    }
+
+    .hero-copy-wrap::before {
+      content: "";
+      position: absolute;
+      inset: -12% -8%;
+      z-index: -1;
+      background: radial-gradient(ellipse 70% 60% at center, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.4) 45%, transparent 72%);
+      pointer-events: none;
+    }
+
+    @media (min-width: 640px) {
+      .hero-copy-wrap {
+        /* Replace the former mini table's space to keep the canvas and copy aligned. */
+        padding-bottom: 306px;
+      }
+
+      #pricing {
+        /* Start the full table in that space, roughly 100px below the buttons. */
+        margin-top: min(-238px, calc(154px - 44svh));
+      }
+    }
+
+    @media (min-width: 640px) and (max-width: 1023px) {
+      #pricing {
+        margin-top: min(-238px, calc(172px - 44svh));
+      }
+    }
+
+    .tech-glow {
+      position: fixed;
+      z-index: 0;
+      pointer-events: none;
+      border-radius: 999px;
+      filter: blur(58px);
+      opacity: 0.55;
+    }
+
+    .glow-1 { left: 7%; top: 8%; width: 20rem; height: 20rem; background: rgba(29, 111, 251, 0.04); }
+    .glow-2 { right: 6%; top: 16%; width: 24rem; height: 24rem; background: rgba(11, 181, 255, 0.04); }
+    .glow-3 { left: 45%; top: 55%; width: 26rem; height: 26rem; background: rgba(29, 111, 251, 0.03); }
+  </style>
+</head>
+
+<body class="min-h-screen overflow-x-hidden text-wine antialiased">
+  <div class="pointer-events-none fixed inset-0 grid-bg"></div>
+  <div class="tech-glow glow-1" aria-hidden="true"></div>
+  <div class="tech-glow glow-2" aria-hidden="true"></div>
+  <div class="tech-glow glow-3" aria-hidden="true"></div>
+
+  <main id="top">
+    <!-- Hero -->
+    <section class="relative flex min-h-[55svh] items-end overflow-hidden px-4 pb-8 pt-10 sm:min-h-[88svh] sm:items-center sm:px-6 sm:pb-16 sm:pt-28 lg:px-8">
+      <canvas id="relayCanvas" aria-hidden="true"></canvas>
+      <div class="hero-veil"></div>
+      <div class="hero-copy-wrap relative z-10 mx-auto flex max-w-7xl flex-col items-center text-center" data-aos="fade-up">
+        <div class="relative top-4 flex w-full flex-col items-center text-center sm:top-8">
+          <h1 class="hero-copy max-w-5xl text-[2.5rem] font-semibold leading-[1.05] tracking-tight text-wine sm:text-6xl sm:max-md:text-[3.625rem] sm:max-md:leading-[3.75rem] lg:text-7xl">
+            A unified API gateway for open-weight models.
+          </h1>
+          <p class="hero-copy mt-5 max-w-2xl text-base leading-7 text-wine/75 sm:mt-6 sm:text-lg">
+            One OpenAI-compatible chat endpoint, with model availability and latency you can check before you send traffic.
+          </p>
+
+          <p class="hero-copy mt-3 max-w-2xl text-base leading-7 text-wine/60 sm:mt-4 sm:text-lg">
+            Pay per token. No subscription. No credit card required to sign up.
+          </p>
+
+          <div class="mt-5 flex w-full flex-col justify-center gap-3 sm:mt-6 sm:w-auto sm:flex-row">
+            <a href="https://aixrelay.com/sign-in" target="_blank" rel="noopener" class="inline-flex items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#1D6FFB] to-[#0BB5FF] px-6 py-3 text-sm font-semibold text-white shadow-glow transition hover:scale-[1.02]">
+              Get API Key
+              <i data-lucide="arrow-right" class="h-4 w-4"></i>
+            </a>
+            <a href="https://aixrelay.com/pricing" target="_blank" rel="noopener" class="inline-flex items-center justify-center gap-2 rounded-full border border-blue-200/35 bg-white/65 px-6 py-3 text-sm font-semibold text-wine shadow-warm backdrop-blur transition hover:bg-white/85">
+              View Pricing & Models
+              <i data-lucide="terminal-square" class="h-4 w-4"></i>
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Pricing -->
+    <section id="pricing" class="relative z-10 px-4 pb-20 pt-[84px] sm:px-6 sm:pt-0 lg:px-8" aria-label="Pricing">
+      <div class="pointer-events-none absolute inset-x-0 top-7 flex justify-center sm:-top-12">
+        <a id="model-status-badge" href="/model-status" target="_top" title="View monitored model availability; average latency is calculated from responding model checks" class="pointer-events-auto inline-flex items-center gap-2 rounded-full border border-blue-200/50 bg-white/85 px-3 py-1.5 text-xs font-medium text-wine/75 shadow-sm transition hover:bg-white hover:text-wine">
+          <span class="status-dot h-2 w-2 rounded-full bg-slate-400" aria-hidden="true"></span>
+          <span id="model-status-label" aria-live="polite">Model status &amp; latency</span>
+          <span aria-hidden="true">↗</span>
+        </a>
+      </div>
+      <div class="mx-auto max-w-7xl">
+        <div class="mx-auto max-w-5xl" data-aos="fade-up">
+          <div class="overflow-hidden rounded-2xl bg-white/[0.20] shadow-[0_18px_48px_rgba(29,111,251,0.12)] backdrop-blur-xl">
+            <div class="overflow-x-auto">
+              <table class="w-full border-collapse text-xs sm:text-sm">
+                <caption class="sr-only">AixRelay model pricing and public reference rates in USD per million input and output tokens</caption>
+                <thead class="border-b border-blue-200/25 text-left text-xs font-semibold uppercase tracking-wide text-wine/55">
+                  <tr>
+                    <th scope="col" class="px-2.5 py-3 sm:px-5">Selected models <span class="block font-normal normal-case tracking-normal">USD / 1M tokens</span></th>
+                    <th scope="col" class="px-2.5 py-3 text-right sm:px-5">AixRelay rate</th>
+                    <th scope="col" class="px-2.5 py-3 text-right sm:px-5">Public reference rate</th>
+                  </tr>
+                </thead>
+                <tbody id="model-price-rows" class="divide-y divide-blue-200/20 text-wine">
+                  <tr data-model-price-row>
+                    <th scope="row" class="px-2.5 py-3 text-left sm:px-5">
+                      <div class="flex items-center gap-2 sm:gap-2.5">
+                        <img src="/stc/model-logos/zai.svg" alt="" width="20" height="20" class="h-4 w-4 shrink-0 object-contain sm:h-5 sm:w-5" />
+                        <div class="min-w-0 leading-5">
+                          <span class="text-xs font-medium text-wine/65">Z.AI</span><br />
+                          <code class="rate-model-id font-mono font-semibold">glm-5.3</code>
+                        </div>
+                      </div>
+                    </th>
+                    <td class="whitespace-nowrap px-2.5 py-3 text-right font-semibold text-blue-700 sm:px-5">
+                      <span class="price-breakdown">
+                        <span class="text-left text-xs font-normal text-wine/65">In</span> <span>$0.1358</span>
+                        <span class="text-left text-xs font-normal text-wine/65">Out</span> <span>$0.4268</span>
+                      </span>
+                    </td>
+                    <td class="whitespace-nowrap px-2.5 py-3 text-right text-wine/65 sm:px-5">
+                      <span class="price-breakdown">
+                        <span class="text-left text-xs">In</span> <span>$1.400</span>
+                        <span class="text-left text-xs">Out</span> <span>$4.400</span>
+                      </span>
+                    </td>
+                  </tr>
+                  <tr data-model-price-row>
+                    <th scope="row" class="px-2.5 py-3 text-left sm:px-5">
+                      <div class="flex items-center gap-2 sm:gap-2.5">
+                        <img src="/stc/model-logos/deepseek.svg" alt="" width="20" height="20" class="h-4 w-4 shrink-0 object-contain sm:h-5 sm:w-5" />
+                        <div class="min-w-0 leading-5">
+                          <span class="text-xs font-medium text-wine/65">DeepSeek</span><br />
+                          <code class="rate-model-id font-mono font-semibold">deepseek-v4.1-flash-1017</code>
+                        </div>
+                      </div>
+                    </th>
+                    <td class="whitespace-nowrap px-2.5 py-3 text-right font-semibold text-blue-700 sm:px-5">
+                      <span class="price-breakdown">
+                        <span class="text-left text-xs font-normal text-wine/65">In</span> <span>$0.0291</span>
+                        <span class="text-left text-xs font-normal text-wine/65">Out</span> <span>$0.1164</span>
+                      </span>
+                    </td>
+                    <td class="whitespace-nowrap px-2.5 py-3 text-right text-wine/65 sm:px-5">
+                      <span class="price-breakdown">
+                        <span class="text-left text-xs">In</span> <span>$0.150</span>
+                        <span class="text-left text-xs">Out</span> <span>$0.600</span>
+                      </span>
+                    </td>
+                  </tr>
+                  <tr data-model-price-row>
+                    <th scope="row" class="px-2.5 py-3 text-left sm:px-5">
+                      <div class="flex items-center gap-2 sm:gap-2.5">
+                        <img src="/stc/model-logos/qwen.svg" alt="" width="20" height="20" class="h-4 w-4 shrink-0 object-contain sm:h-5 sm:w-5" />
+                        <div class="min-w-0 leading-5">
+                          <span class="text-xs font-medium text-wine/65">Qwen</span><br />
+                          <code class="rate-model-id font-mono font-semibold">qwen3.8-max</code>
+                        </div>
+                      </div>
+                    </th>
+                    <td class="whitespace-nowrap px-2.5 py-3 text-right font-semibold text-blue-700 sm:px-5">
+                      <span class="price-breakdown">
+                        <span class="text-left text-xs font-normal text-wine/65">In</span> <span>$0.1940</span>
+                        <span class="text-left text-xs font-normal text-wine/65">Out</span> <span>$0.5820</span>
+                      </span>
+                    </td>
+                    <td class="whitespace-nowrap px-2.5 py-3 text-right text-wine/65 sm:px-5">
+                      <span class="price-breakdown">
+                        <span class="text-left text-xs">In</span> <span>$2.000</span>
+                        <span class="text-left text-xs">Out</span> <span>$6.000</span>
+                      </span>
+                    </td>
+                  </tr>
+                  <tr data-model-price-row>
+                    <th scope="row" class="px-2.5 py-3 text-left sm:px-5">
+                      <div class="flex items-center gap-2 sm:gap-2.5">
+                        <img src="/stc/model-logos/xiaomi-mimo.svg" alt="" width="20" height="20" class="h-4 w-4 shrink-0 object-contain sm:h-5 sm:w-5" />
+                        <div class="min-w-0 leading-5">
+                          <span class="text-xs font-medium text-wine/65">Xiaomi MiMo</span><br />
+                          <code class="rate-model-id font-mono font-semibold">mimo-v2.6-pro</code>
+                        </div>
+                      </div>
+                    </th>
+                    <td class="whitespace-nowrap px-2.5 py-3 text-right font-semibold text-blue-700 sm:px-5">
+                      <span class="price-breakdown">
+                        <span class="text-left text-xs font-normal text-wine/65">In</span> <span>$0.0422</span>
+                        <span class="text-left text-xs font-normal text-wine/65">Out</span> <span>$0.0844</span>
+                      </span>
+                    </td>
+                    <td class="whitespace-nowrap px-2.5 py-3 text-right text-wine/65 sm:px-5">
+                      <span class="price-breakdown">
+                        <span class="text-left text-xs">In</span> <span>$0.435</span>
+                        <span class="text-left text-xs">Out</span> <span>$0.870</span>
+                      </span>
+                    </td>
+                  </tr>
+                  <tr data-model-price-row>
+                    <th scope="row" class="px-2.5 py-3 text-left sm:px-5">
+                      <div class="flex items-center gap-2 sm:gap-2.5">
+                        <img src="/stc/model-logos/kimi.svg" alt="" width="20" height="20" class="h-4 w-4 shrink-0 object-contain sm:h-5 sm:w-5" />
+                        <div class="min-w-0 leading-5">
+                          <span class="text-xs font-medium text-wine/65">Kimi</span><br />
+                          <code class="rate-model-id font-mono font-semibold">kimi-k3.1-pro</code>
+                        </div>
+                      </div>
+                    </th>
+                    <td class="whitespace-nowrap px-2.5 py-3 text-right font-semibold text-blue-700 sm:px-5">
+                      <span class="price-breakdown">
+                        <span class="text-left text-xs font-normal text-wine/65">In</span> <span>$0.1940</span>
+                        <span class="text-left text-xs font-normal text-wine/65">Out</span> <span>$0.9700</span>
+                      </span>
+                    </td>
+                    <td class="whitespace-nowrap px-2.5 py-3 text-right text-wine/65 sm:px-5">
+                      <span class="price-breakdown">
+                        <span class="text-left text-xs">In</span> <span>$2.000</span>
+                        <span class="text-left text-xs">Out</span> <span>$10.000</span>
+                      </span>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <p class="mt-3 text-xs leading-6 text-wine/55">Rates are in USD per million uncached input tokens or output tokens. AixRelay rates shown are rounded and apply to the default group. Billing uses the applicable rate and actual token usage. <a href="/pricing" target="_top" class="underline hover:text-blue-700">View all models and current rates</a>.</p>
+          <p class="text-xs leading-6 text-wine/55">Public reference rates checked <time datetime="2026-12-01">December 1, 2026</time>. <a href="https://docs.z.ai/guides/overview/pricing" target="_blank" rel="noopener" class="underline hover:text-blue-700">Z.AI</a> · <a href="https://api-docs.deepseek.com/quick_start/pricing/" target="_blank" rel="noopener" class="underline hover:text-blue-700">DeepSeek (off-peak)</a> · <a href="https://www.alibabacloud.com/help/en/model-studio/model-pricing" target="_blank" rel="noopener" class="underline hover:text-blue-700">Alibaba Cloud (International)</a> · <a href="https://mimo.mi.com/docs/en-US/price/pay-as-you-go" target="_blank" rel="noopener" class="underline hover:text-blue-700">Xiaomi MiMo (real-time)</a> · <a href="https://platform.kimi.ai/docs/pricing/chat" target="_blank" rel="noopener" class="underline hover:text-blue-700">Kimi</a></p>
+        </div>
+
+        <div class="mx-auto mt-12 max-w-5xl border-t border-blue-200/25 pt-10" data-aos="fade-up">
+          <div class="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
+            <div class="max-w-2xl">
+              <h3 class="text-xl font-semibold text-wine">Simple, Pay-as-you-go Wallet</h3>
+              <p class="mt-2 text-sm leading-7 text-wine/55">Add credits using the payment options shown in your wallet. Your balance covers the tokens you use.</p>
+            </div>
+            <div class="flex shrink-0 flex-col gap-3 sm:flex-row sm:items-center">
+              <a href="https://aixrelay.com/wallet" target="_top" class="inline-flex items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#1D6FFB] to-[#0BB5FF] px-5 py-3 text-sm font-semibold text-white shadow-glow transition hover:scale-[1.02]">Add Wallet Credits<i data-lucide="arrow-right" class="h-4 w-4"></i></a>
+              <a href="https://aixrelay.com/sign-in" target="_top" class="inline-flex items-center justify-center gap-1.5 px-2 py-3 text-sm font-semibold text-blue-600 transition hover:text-blue-700">Get API Key<i data-lucide="arrow-up-right" class="h-4 w-4"></i></a>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- Trust evidence -->
+    <section id="trust" class="border-y border-blue-100/70 bg-white/35 px-4 py-20 sm:px-6 lg:px-8" aria-labelledby="trust-heading">
+      <div class="mx-auto max-w-7xl">
+        <div class="max-w-3xl" data-aos="fade-up">
+          <p class="text-sm font-semibold uppercase tracking-[0.25em] text-blue-500">Operational clarity</p>
+          <h2 id="trust-heading" class="mt-4 text-3xl font-semibold tracking-tight text-wine sm:text-4xl">Know how the gateway works.</h2>
+          <p class="mt-4 max-w-2xl text-base leading-8 text-wine/55">See how requests are served, what we log, and how token usage is priced.</p>
+        </div>
+
+        <div class="mt-10 grid gap-5 md:grid-cols-2" data-aos="fade-up">
+          <article class="rounded-2xl border border-blue-200/30 bg-white/55 p-6 shadow-[0_14px_36px_rgba(29,111,251,0.08)] backdrop-blur-xl">
+            <div class="flex items-center gap-3 text-blue-600"><i data-lucide="server-cog" class="h-5 w-5"></i><h3 class="font-semibold text-wine">Capacity and routing</h3></div>
+            <p class="mt-4 text-sm leading-7 text-wine/60">The gateway serves the model you select. Model availability depends on current capacity and service health.</p>
+          </article>
+          <article class="rounded-2xl border border-blue-200/30 bg-white/55 p-6 shadow-[0_14px_36px_rgba(29,111,251,0.08)] backdrop-blur-xl">
+            <div class="flex items-center gap-3 text-blue-600"><i data-lucide="database-zap" class="h-5 w-5"></i><h3 class="font-semibold text-wine">Data handling</h3></div>
+            <p class="mt-4 text-sm leading-7 text-wine/60">Requests to AixRelay use HTTPS. Zero retention of prompts and model outputs in AixRelay's standard application logs after request processing. We may retain usage metadata for billing, reliability, security, and abuse prevention.</p>
+            <a href="/privacy" class="mt-4 inline-flex text-sm font-semibold text-blue-700 underline">Read the Privacy Policy</a>
+          </article>
+          <article class="rounded-2xl border border-blue-200/30 bg-white/55 p-6 shadow-[0_14px_36px_rgba(29,111,251,0.08)] backdrop-blur-xl">
+            <div class="flex items-center gap-3 text-blue-600"><i data-lucide="activity" class="h-5 w-5"></i><h3 class="font-semibold text-wine">Live availability</h3></div>
+            <p class="mt-4 text-sm leading-7 text-wine/60">We check model availability and response latency regularly. Review recent results and the active monitoring window on the Model Status page.</p>
+            <a href="/model-status" target="_top" class="mt-4 inline-flex text-sm font-semibold text-blue-700 underline">Open Model Status</a>
+          </article>
+          <article class="rounded-2xl border border-blue-200/30 bg-white/55 p-6 shadow-[0_14px_36px_rgba(29,111,251,0.08)] backdrop-blur-xl">
+            <div class="flex items-center gap-3 text-blue-600"><i data-lucide="receipt-text" class="h-5 w-5"></i><h3 class="font-semibold text-wine">Pricing methodology</h3></div>
+            <p class="mt-4 text-sm leading-7 text-wine/60">Compare our USD rates per million input and output tokens with published reference prices. Check the sources for the applicable region, plan, and pricing terms.</p>
+            <a href="/pricing" target="_top" class="mt-4 inline-flex text-sm font-semibold text-blue-700 underline">View current pricing</a>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Core benefits -->
+    <section id="why" class="px-4 py-20 sm:px-6 lg:px-8">
+      <div class="mx-auto max-w-7xl">
+        <div class="mx-auto max-w-3xl text-center" data-aos="fade-up">
+          <p class="text-sm font-semibold uppercase tracking-[0.25em] text-blue-500">Built for Developers</p>
+          <h2 class="mt-4 text-3xl font-semibold tracking-tight text-wine sm:text-4xl">One Gateway. More Control.</h2>
+          <p class="mt-4 text-base leading-8 text-wine/55">Use the same API across supported models. Check route health, see what each request costs, and manage access from one account.</p>
+        </div>
+        <div class="mt-12 grid gap-5 sm:grid-cols-2 xl:grid-cols-4" data-aos="fade-up">
+          <article class="glass rounded-3xl p-6 shadow-warm">
+            <span class="flex h-11 w-11 items-center justify-center rounded-2xl bg-blue-500/10 text-blue-600"><i data-lucide="plug-zap" class="h-5 w-5"></i></span>
+            <h3 class="mt-5 text-lg font-semibold text-wine">OpenAI-Compatible</h3>
+            <p class="mt-2 text-sm leading-7 text-wine/55">Keep your familiar chat completions format. Set the AixRelay base URL, API key, and model ID.</p>
+          </article>
+          <article class="glass rounded-3xl p-6 shadow-warm">
+            <span class="flex h-11 w-11 items-center justify-center rounded-2xl bg-blue-500/10 text-blue-600"><i data-lucide="shield-check" class="h-5 w-5"></i></span>
+            <h3 class="mt-5 text-lg font-semibold text-wine">Clear Data Practices</h3>
+            <p class="mt-2 text-sm leading-7 text-wine/55">See how we handle prompts and usage logs in our <a href="/privacy" class="font-medium text-blue-700 underline">Privacy Policy</a>.</p>
+          </article>
+          <article class="glass rounded-3xl p-6 shadow-warm">
+            <span class="flex h-11 w-11 items-center justify-center rounded-2xl bg-blue-500/10 text-blue-600"><i data-lucide="activity" class="h-5 w-5"></i></span>
+            <h3 class="mt-5 text-lg font-semibold text-wine">Monitored Model Routes</h3>
+            <p class="mt-2 text-sm leading-7 text-wine/55">Check <a href="/model-status" target="_top" class="font-medium text-blue-700 underline">model availability and latency</a> before sending traffic.</p>
+          </article>
+          <article class="glass rounded-3xl p-6 shadow-warm">
+            <span class="flex h-11 w-11 items-center justify-center rounded-2xl bg-blue-500/10 text-blue-600"><i data-lucide="wallet-cards" class="h-5 w-5"></i></span>
+            <h3 class="mt-5 text-lg font-semibold text-wine">Pay as You Go</h3>
+            <p class="mt-2 text-sm leading-7 text-wine/55">Pay the listed token rates from your wallet. Review token counts and credit use for each request in your account.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Product features -->
+    <section id="features" class="px-4 py-20 sm:px-6 lg:px-8">
+      <div class="mx-auto max-w-7xl">
+        <div class="mx-auto max-w-3xl text-center" data-aos="fade-up">
+          <p class="text-sm font-semibold uppercase tracking-[0.25em] text-blue-500">For the Tools You Already Use</p>
+          <h2 class="mt-4 text-3xl font-semibold tracking-tight text-wine sm:text-4xl">Use the OpenAI SDK with AixRelay</h2>
+          <p class="mt-4 text-base leading-8 text-wine/55">Set your base URL to <code>https://aixrelay.com/v1</code>, use your AixRelay API key, and choose a model ID. See the <a href="/docs#blog" class="font-medium text-blue-700 underline">developer tutorials</a> for Open WebUI setup, Python streaming, troubleshooting, and token cost estimates.</p>
+        </div>
+
+        <div id="api-demo" class="mt-10 grid min-w-0 gap-5 lg:grid-cols-[0.86fr_1.14fr] lg:items-stretch" data-aos="fade-up">
+          <div class="glass rounded-3xl p-6 shadow-warm sm:p-7">
+            <div class="mb-4 flex items-center gap-2 text-sm font-semibold text-blue-500">
+              <i data-lucide="terminal-square" class="h-5 w-5"></i>
+              API Request
+            </div>
+            <h3 class="text-2xl font-semibold tracking-tight text-wine">One API for every supported model.</h3>
+            <p class="mt-4 text-sm leading-7 text-wine/55">
+              Keep your existing chat request structure and switch models with the model parameter.
+            </p>
+            <div class="mt-7 space-y-3 text-sm">
+              <div class="flex items-center justify-between gap-4 rounded-2xl border border-blue-200/20 bg-blue-500/5 px-4 py-3">
+                <span class="font-medium text-wine/65">1. Base URL</span>
+                <span class="font-semibold text-blue-600">One API endpoint</span>
+              </div>
+              <div class="flex items-center justify-between gap-4 rounded-2xl border border-blue-200/20 bg-white/70 px-4 py-3">
+                <span class="font-medium text-wine/65">2. API Key</span>
+                <span class="font-semibold text-wine">Bearer key</span>
+              </div>
+              <div class="flex items-center justify-between gap-4 rounded-2xl border border-blue-200/20 bg-white/70 px-4 py-3">
+                <span class="font-medium text-wine/65">3. Model</span>
+                <span class="font-semibold text-wine">Catalog model ID</span>
+              </div>
+            </div>
+          </div>
+          <div class="glass min-w-0 overflow-hidden rounded-3xl shadow-glow">
+            <div class="flex items-center justify-between border-b border-blue-200/20 bg-gradient-to-br from-slate-50 to-purple-50/30 px-5 py-4">
+              <div class="flex items-center gap-2">
+                <span class="h-3 w-3 rounded-full bg-red-300"></span>
+                <span class="h-3 w-3 rounded-full bg-amber-300"></span>
+                <span class="h-3 w-3 rounded-full bg-violet-400"></span>
+              </div>
+              <div class="flex items-center gap-3">
+                <span id="api-request-filename" class="text-xs text-blue-700/70">Python</span>
+                <button class="copy-api-request inline-flex h-8 w-8 items-center justify-center rounded-full border border-blue-200/30 bg-white/70 text-blue-600 transition hover:bg-white" type="button" aria-label="Copy Python example" title="Copy Python example">
+                  <i data-lucide="copy" class="h-4 w-4"></i>
+                </button>
+              </div>
+            </div>
+            <div class="flex gap-1 border-b border-blue-200/20 bg-white/45 px-4 py-2" role="group" aria-label="Choose a code example">
+              <button class="code-tab rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-blue-700 shadow-sm" type="button" data-code-language="python" aria-pressed="true">Python</button>
+              <button class="code-tab rounded-lg px-3 py-1.5 text-xs font-semibold text-wine/55 transition hover:text-wine" type="button" data-code-language="node" aria-pressed="false">Node.js</button>
+              <button class="code-tab rounded-lg px-3 py-1.5 text-xs font-semibold text-wine/55 transition hover:text-wine" type="button" data-code-language="curl" aria-pressed="false">cURL</button>
+            </div>
+            <pre class="code-scroll max-w-full overflow-x-auto bg-gradient-to-br from-slate-50 to-purple-50/30 p-6 text-sm leading-7 text-blue-700"><code id="api-request-code">import os
+from openai import OpenAI
+
+client = OpenAI(
+    api_key=os.environ["AIXRELAY_API_KEY"],
+    base_url="https://aixrelay.com/v1",
+)
+
+response = client.chat.completions.create(
+    model="glm-5.3",
+    messages=[{"role": "user", "content": "Hello!"}],
+)
+print(response.choices[0].message.content)</code></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section id="faq" class="px-4 py-20 sm:px-6 lg:px-8">
+      <div class="mx-auto max-w-4xl">
+        <div class="text-center" data-aos="fade-up">
+          <p class="text-sm font-semibold uppercase tracking-[0.25em] text-blue-500">FAQ</p>
+          <h2 class="mt-4 text-3xl font-semibold tracking-tight text-wine sm:text-4xl">Frequently Asked Questions</h2>
+        </div>
+
+        <div class="mt-10 space-y-4" data-aos="fade-up">
+          <div class="faq-item glass rounded-2xl">
+            <button class="faq-trigger flex w-full items-center justify-between gap-4 px-5 py-4 text-left font-semibold text-wine" type="button">
+              What base URL should I use with the OpenAI SDK?
+              <i data-lucide="chevron-down" class="faq-icon h-5 w-5 shrink-0 text-wine/55 transition"></i>
+            </button>
+            <div class="faq-panel hidden px-5 pb-5 text-sm leading-7 text-wine/55">Set the SDK base URL to <code>https://aixrelay.com/v1</code>, supply your AixRelay API key, and select a model ID such as <code>glm-5.3</code>. Send chat requests to <code>POST /v1/chat/completions</code>. See the <a href="/docs#quickstart" class="font-medium text-blue-700 underline">API quickstart</a> for Python, Node.js, and cURL examples.</div>
+          </div>
+          <div class="faq-item glass rounded-2xl">
+            <button class="faq-trigger flex w-full items-center justify-between gap-4 px-5 py-4 text-left font-semibold text-wine" type="button">
+              Can I use AixRelay in production?
+              <i data-lucide="chevron-down" class="faq-icon h-5 w-5 shrink-0 text-wine/55 transition"></i>
+            </button>
+            <div class="faq-panel hidden px-5 pb-5 text-sm leading-7 text-wine/55">You can integrate AixRelay into production applications. Before launch, review the model's capacity, current rate, license, and service terms for your workload.</div>
+          </div>
+          <div class="faq-item glass rounded-2xl">
+            <button class="faq-trigger flex w-full items-center justify-between gap-4 px-5 py-4 text-left font-semibold text-wine" type="button">
+              Which models can I call through AixRelay?
+              <i data-lucide="chevron-down" class="faq-icon h-5 w-5 shrink-0 text-wine/55 transition"></i>
+            </button>
+            <div class="faq-panel hidden px-5 pb-5 text-sm leading-7 text-wine/55">The catalog includes model families such as GLM, DeepSeek, Qwen, Kimi, Hunyuan, and MiMo. Check the <a href="/pricing" target="_top" class="font-medium text-blue-700 underline">live catalog</a> for current model IDs, prices, and capabilities.</div>
+          </div>
+          <div class="faq-item glass rounded-2xl">
+            <button class="faq-trigger flex w-full items-center justify-between gap-4 px-5 py-4 text-left font-semibold text-wine" type="button">
+              Do I need a credit card to get an API key?
+              <i data-lucide="chevron-down" class="faq-icon h-5 w-5 shrink-0 text-wine/55 transition"></i>
+            </button>
+            <div class="faq-panel hidden px-5 pb-5 text-sm leading-7 text-wine/55">You can sign up and create an API key without a credit card. API usage is billed against your wallet balance. Sign in and open <a href="/wallet" target="_top" class="font-medium text-blue-700 underline">your wallet</a> to see the payment methods available for your top-up.</div>
+          </div>
+          <div class="faq-item glass rounded-2xl">
+            <button class="faq-trigger flex w-full items-center justify-between gap-4 px-5 py-4 text-left font-semibold text-wine" type="button">
+              Is use legal and compliant?
+              <i data-lucide="chevron-down" class="faq-icon h-5 w-5 shrink-0 text-wine/55 transition"></i>
+            </button>
+            <div class="faq-panel hidden px-5 pb-5 text-sm leading-7 text-wine/55">Models are offered subject to their applicable licenses and AixRelay policies. Model licenses differ and may include commercial-use conditions. You are responsible for using the service lawfully and meeting requirements that apply to your application. See the Acceptable Use Policy for details.</div>
+          </div>
+          <div class="faq-item glass rounded-2xl">
+            <button class="faq-trigger flex w-full items-center justify-between gap-4 px-5 py-4 text-left font-semibold text-wine" type="button">
+              How are rate limits and capacity managed?
+              <i data-lucide="chevron-down" class="faq-icon h-5 w-5 shrink-0 text-wine/55 transition"></i>
+            </button>
+            <div class="faq-panel hidden px-5 pb-5 text-sm leading-7 text-wine/55">Limits may vary by account, API key, model, and available capacity. Check <a href="/model-status" target="_top" class="font-medium text-blue-700 underline">Model Status</a> for current availability and latency, or contact support to confirm limits for your workload.</div>
+          </div>
+          <div class="faq-item glass rounded-2xl">
+            <button class="faq-trigger flex w-full items-center justify-between gap-4 px-5 py-4 text-left font-semibold text-wine" type="button">
+              What if a model is unavailable?
+              <i data-lucide="chevron-down" class="faq-icon h-5 w-5 shrink-0 text-wine/55 transition"></i>
+            </button>
+            <div class="faq-panel hidden px-5 pb-5 text-sm leading-7 text-wine/55">Check the <a href="/model-status" target="_top" class="font-medium text-blue-700 underline">service status page</a>. Retry when safe or choose another supported model.</div>
+          </div>
+          <div class="faq-item glass rounded-2xl">
+            <button class="faq-trigger flex w-full items-center justify-between gap-4 px-5 py-4 text-left font-semibold text-wine" type="button">
+              Do you store my request data?
+              <i data-lucide="chevron-down" class="faq-icon h-5 w-5 shrink-0 text-wine/55 transition"></i>
+            </button>
+            <div class="faq-panel hidden px-5 pb-5 text-sm leading-7 text-wine/55">AixRelay's standard application logs do not retain prompts or model outputs after request processing. We may retain usage metadata for billing, reliability, security, and abuse prevention. See the <a href="/privacy" class="font-medium text-blue-700 underline">Privacy Policy</a> for details.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bottom CTA -->
+    <section id="contact" class="px-4 py-20 sm:px-6 lg:px-8">
+      <div class="mx-auto max-w-7xl overflow-hidden rounded-[2rem] border border-blue-200/25 bg-gradient-to-r from-blue-600/12 to-sky-400/12 p-8 shadow-glow sm:p-12" data-aos="zoom-in">
+        <div class="grid gap-8 lg:grid-cols-[1fr_auto] lg:items-center">
+          <div>
+            <h2 class="text-3xl font-semibold tracking-tight text-wine sm:text-4xl">Build with open-weight models.</h2>
+            <p class="mt-4 max-w-2xl text-base leading-8 text-wine/75">Create an API key without a credit card. Use wallet credits when you start making requests.</p>
+          </div>
+          <div class="flex flex-col gap-3 sm:flex-row">
+            <a href="https://aixrelay.com/sign-in" target="_top" class="inline-flex items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#1D6FFB] to-[#0BB5FF] px-6 py-3 text-sm font-semibold text-white shadow-glow transition hover:scale-[1.02]">Get API Key<i data-lucide="arrow-right" class="h-4 w-4"></i></a>
+            <a href="/docs" class="inline-flex items-center justify-center gap-2 rounded-full border border-blue-200/35 bg-white/65 px-6 py-3 text-sm font-semibold text-wine shadow-warm backdrop-blur transition hover:bg-white/85">View API Docs<i data-lucide="book-open" class="h-4 w-4"></i></a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-blue-200/20 px-4 py-12 sm:px-6 lg:px-8">
+    <div class="mx-auto grid max-w-7xl gap-10 md:grid-cols-2 lg:grid-cols-4">
+      <div class="lg:col-span-2">
+        <div class="flex items-center gap-3">
+          <img src="https://aixrelay.com/stc/logo-3.png" alt="AixRelay logo" class="h-10 w-10 object-contain" width="40" height="40" loading="lazy" decoding="async" />
+          <span class="text-lg font-semibold text-wine">AixRelay</span>
+        </div>
+        <p class="mt-4 max-w-sm text-sm leading-7 text-wine/55">A unified AI gateway for open-weight models, with one OpenAI-compatible chat API and pay-as-you-go pricing.</p>
+        <a href="mailto:support@aixrelay.com" class="mt-4 inline-flex text-sm font-medium text-blue-600 hover:text-blue-700">support@aixrelay.com</a>
+        <div class="mt-4">
+          <a href="https://discord.gg/9E43KFBha" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 text-sm font-medium text-blue-600 hover:text-blue-700 hover:underline">
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" class="shrink-0">
+              <path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z"/>
+            </svg>
+            Join us on Discord
+          </a>
+          <p class="mt-1 text-sm leading-6 text-wine/55">Ask API questions and share what you’re building.</p>
+        </div>
+        <p class="mt-6 text-sm text-wine/45">© 2026 AixRelay. All rights reserved.</p>
+      </div>
+      <div>
+        <h3 class="font-semibold text-wine">Product</h3>
+        <ul class="mt-4 space-y-3 text-sm text-wine/55">
+          <li><a href="#why" class="hover:text-wine">What You Get</a></li>
+          <li><a href="#api-demo" class="hover:text-wine">API Example</a></li>
+          <li><a href="/docs" class="hover:text-wine">API Documentation</a></li>
+          <li><a href="/docs#blog" class="hover:text-wine">Developer Blog</a></li>
+          <li><a href="#pricing" class="hover:text-wine">Pricing</a></li>
+          <li><a href="/model-status" target="_top" class="hover:text-wine">Model Status</a></li>
+          <li><a href="#faq" class="hover:text-wine">Frequently Asked Questions</a></li>
+        </ul>
+      </div>
+      <div>
+        <h3 class="font-semibold text-wine">Legal</h3>
+        <ul class="mt-4 space-y-3 text-sm text-wine/55">
+          <li><a href="/terms" class="hover:text-wine">Terms of Service</a></li>
+          <li><a href="/privacy" class="hover:text-wine">Privacy Policy</a></li>
+          <li><a href="/refund" class="hover:text-wine">Refund Policy</a></li>
+          <li><a href="/acceptable-use" class="hover:text-wine">Acceptable Use</a></li>
+        </ul>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Lucide Icons CDN and AOS JavaScript -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://unpkg.com/aos@2.3.4/dist/aos.js"></script>
+
+  <script src="/stc/tawk.js"></script>
+  <script src="/stc/model-status-badge.js" defer></script>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      // Initialize UI helpers when their CDN scripts are available.
+      if (window.lucide) {
+        lucide.createIcons();
+      }
+
+      if (window.AOS) {
+        document.body.classList.add("aos-ready");
+        AOS.init({
+          duration: 650,
+          easing: "ease-out-cubic",
+          once: true,
+          offset: 80
+        });
+      }
+
+      // Smooth scrolling for embedded single-page anchors.
+      document.querySelectorAll('a[href^="#"]').forEach((anchor) => {
+        anchor.addEventListener("click", (event) => {
+          const targetId = anchor.getAttribute("href");
+          if (!targetId || targetId === "#") return;
+          const target = document.querySelector(targetId);
+          if (!target) return;
+          event.preventDefault();
+          const headerOffset = 16;
+          const targetTop = target.getBoundingClientRect().top + window.scrollY - headerOffset;
+          window.scrollTo({ top: targetTop, behavior: "smooth" });
+        });
+      });
+
+      const copyButton = document.querySelector(".copy-api-request");
+      const apiRequestCode = document.getElementById("api-request-code");
+      const apiRequestFilename = document.getElementById("api-request-filename");
+      const codeTabs = document.querySelectorAll(".code-tab");
+      const languageNames = { python: "Python", curl: "cURL", node: "Node.js" };
+      const codeSamples = {
+        python: `import os
+from openai import OpenAI
+
+client = OpenAI(
+    api_key=os.environ["AIXRELAY_API_KEY"],
+    base_url="https://aixrelay.com/v1",
+)
+
+response = client.chat.completions.create(
+    model="glm-5.3",
+    messages=[{"role": "user", "content": "Hello!"}],
+)
+print(response.choices[0].message.content)`,
+        curl: `curl https://aixrelay.com/v1/chat/completions \\
+  -H "Authorization: Bearer $AIXRELAY_API_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d '{"model":"glm-5.3","messages":[{"role":"user","content":"Hello!"}]}'`,
+        node: `import OpenAI from "openai";
+
+const client = new OpenAI({
+  apiKey: process.env.AIXRELAY_API_KEY,
+  baseURL: "https://aixrelay.com/v1",
+});
+
+const response = await client.chat.completions.create({
+  model: "glm-5.3",
+  messages: [{ role: "user", content: "Hello!" }],
+});
+console.log(response.choices[0].message.content);`
+      };
+      let currentCodeLanguage = "python";
+
+      codeTabs.forEach((tab) => {
+        tab.addEventListener("click", () => {
+          currentCodeLanguage = tab.dataset.codeLanguage;
+          apiRequestCode.textContent = codeSamples[currentCodeLanguage];
+          apiRequestFilename.textContent = languageNames[currentCodeLanguage];
+          copyButton.setAttribute("aria-label", `Copy ${languageNames[currentCodeLanguage]} example`);
+          copyButton.title = `Copy ${languageNames[currentCodeLanguage]} example`;
+
+          codeTabs.forEach((otherTab) => {
+            const isSelected = otherTab === tab;
+            otherTab.setAttribute("aria-pressed", String(isSelected));
+            otherTab.className = isSelected
+              ? "code-tab rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-blue-700 shadow-sm"
+              : "code-tab rounded-lg px-3 py-1.5 text-xs font-semibold text-wine/55 transition hover:text-wine";
+          });
+        });
+      });
+
+      async function copyText(text) {
+        if (navigator.clipboard && window.isSecureContext && document.featurePolicy?.allowsFeature("clipboard-write") !== false) {
+          try {
+            await navigator.clipboard.writeText(text);
+            return;
+          } catch (_) {
+            // The embedded homepage can block the Clipboard API.
+          }
+        }
+
+        const textarea = document.createElement("textarea");
+        textarea.value = text;
+        textarea.setAttribute("readonly", "");
+        textarea.style.position = "fixed";
+        textarea.style.left = "-9999px";
+        document.body.appendChild(textarea);
+        textarea.select();
+        try {
+          if (!document.execCommand("copy")) throw new Error("Clipboard write unavailable");
+        } finally {
+          textarea.remove();
+        }
+      }
+
+      if (copyButton && apiRequestCode) {
+        copyButton.addEventListener("click", async () => {
+          const originalLabel = `Copy ${languageNames[currentCodeLanguage]} example`;
+
+          try {
+            await copyText(apiRequestCode.textContent.trim());
+            copyButton.setAttribute("aria-label", "Code copied");
+            copyButton.title = "Copied";
+            copyButton.style.background = "#1D6FFB";
+            copyButton.style.color = "#ffffff";
+
+            window.setTimeout(() => {
+              copyButton.setAttribute("aria-label", originalLabel);
+              copyButton.title = originalLabel;
+              copyButton.style.background = "";
+              copyButton.style.color = "";
+            }, 1400);
+          } catch (error) {
+            const range = document.createRange();
+            range.selectNodeContents(apiRequestCode);
+            const selection = window.getSelection();
+            selection.removeAllRanges();
+            selection.addRange(range);
+            copyButton.setAttribute("aria-label", "Code selected. Copy it using your browser.");
+            copyButton.title = "Code selected. Copy it using your browser.";
+          }
+        });
+      }
+
+      // FAQ accordion.
+      document.querySelectorAll(".faq-trigger").forEach((trigger) => {
+        trigger.addEventListener("click", () => {
+          const item = trigger.closest(".faq-item");
+          const panel = item.querySelector(".faq-panel");
+          const icon = item.querySelector(".faq-icon");
+          const isOpen = !panel.classList.contains("hidden");
+
+          document.querySelectorAll(".faq-panel").forEach((otherPanel) => otherPanel.classList.add("hidden"));
+          document.querySelectorAll(".faq-icon").forEach((otherIcon) => otherIcon.classList.remove("rotate-180"));
+
+          panel.classList.toggle("hidden", isOpen);
+          icon.classList.toggle("rotate-180", !isOpen);
+        });
+      });
+
+      // Animated relay-station background with routed request capsules.
+      const canvas = document.getElementById("relayCanvas");
+      const ctx = canvas.getContext("2d");
+      const relayArea = canvas.closest("section") || document.documentElement;
+      const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      let width = 0;
+      let height = 0;
+      let hub = {};
+      let endpoints = [];
+      let lanes = [];
+      let packets = [];
+
+      function roundedRect(x, y, rectWidth, rectHeight, radius) {
+        const r = Math.min(radius, rectWidth / 2, rectHeight / 2);
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.arcTo(x + rectWidth, y, x + rectWidth, y + rectHeight, r);
+        ctx.arcTo(x + rectWidth, y + rectHeight, x, y + rectHeight, r);
+        ctx.arcTo(x, y + rectHeight, x, y, r);
+        ctx.arcTo(x, y, x + rectWidth, y, r);
+        ctx.closePath();
+      }
+
+      function resizeRelay() {
+        const ratio = Math.min(window.devicePixelRatio || 1, 2);
+        const bounds = relayArea.getBoundingClientRect();
+        width = Math.max(320, Math.floor(bounds.width));
+        height = Math.max(420, Math.floor(bounds.height));
+        canvas.width = Math.floor(width * ratio);
+        canvas.height = Math.floor(height * ratio);
+        canvas.style.width = "100%";
+        canvas.style.height = "100%";
+        ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+        createRelayScene();
+      }
+
+      function createRelayScene() {
+        const compact = width < 680;
+        const centerY = Math.max(240, Math.min(height * 0.53, height - 150));
+        const spread = Math.min(height * 0.3, compact ? 165 : 260);
+        const nodeWidth = compact ? 46 : 66;
+        const nodeHeight = compact ? 22 : 30;
+        const ySlots = [-1, -0.35, 0.35, 1].map((slot) => centerY + slot * spread);
+
+        hub = {
+          x: width * 0.5,
+          y: centerY,
+          w: compact ? 104 : 148,
+          h: compact ? 108 : 132
+        };
+
+        const ingressX = compact ? width * 0.08 : width * 0.1;
+        const egressX = compact ? width * 0.92 : width * 0.9;
+
+        endpoints = [
+          ...ySlots.map((y, index) => ({
+            x: ingressX,
+            y,
+            w: nodeWidth,
+            h: nodeHeight,
+            side: "in",
+            active: index % 2 === 0
+          })),
+          ...ySlots.map((y, index) => ({
+            x: egressX,
+            y,
+            w: nodeWidth,
+            h: nodeHeight,
+            side: "out",
+            active: index % 2 === 1
+          }))
+        ];
+
+        const ingress = endpoints.filter((node) => node.side === "in");
+        const egress = endpoints.filter((node) => node.side === "out");
+        lanes = [];
+
+        ingress.forEach((node, index) => {
+          lanes.push({
+            from: { x: node.x + node.w / 2, y: node.y },
+            to: { x: hub.x - hub.w / 2, y: hub.y + (index - 1.5) * (compact ? 18 : 22) },
+            curve: (index - 1.5) * (compact ? 16 : 24),
+            tint: index % 2 === 0 ? "blue" : "cyan"
+          });
+        });
+
+        egress.forEach((node, index) => {
+          lanes.push({
+            from: { x: hub.x + hub.w / 2, y: hub.y + (index - 1.5) * (compact ? 18 : 22) },
+            to: { x: node.x - node.w / 2, y: node.y },
+            curve: (1.5 - index) * (compact ? 16 : 24),
+            tint: index % 2 === 0 ? "cyan" : "blue"
+          });
+        });
+
+        packets = lanes.flatMap((lane, laneIndex) => [0, 0.48].map((offset, packetIndex) => ({
+          lane,
+          offset: (offset + laneIndex * 0.11) % 1,
+          speed: 0.0001 + packetIndex * 0.00003 + laneIndex * 0.000006,
+          size: compact ? 14 : 20
+        })));
+      }
+
+      function cubicPoint(lane, t) {
+        const direction = lane.to.x > lane.from.x ? 1 : -1;
+        const gap = Math.abs(lane.to.x - lane.from.x);
+        const c1 = {
+          x: lane.from.x + direction * gap * 0.44,
+          y: lane.from.y + lane.curve
+        };
+        const c2 = {
+          x: lane.to.x - direction * gap * 0.44,
+          y: lane.to.y - lane.curve
+        };
+        const mt = 1 - t;
+        return {
+          x: mt ** 3 * lane.from.x + 3 * mt ** 2 * t * c1.x + 3 * mt * t ** 2 * c2.x + t ** 3 * lane.to.x,
+          y: mt ** 3 * lane.from.y + 3 * mt ** 2 * t * c1.y + 3 * mt * t ** 2 * c2.y + t ** 3 * lane.to.y
+        };
+      }
+
+      function cubicTangent(lane, t) {
+        const before = cubicPoint(lane, Math.max(0, t - 0.01));
+        const after = cubicPoint(lane, Math.min(1, t + 0.01));
+        return Math.atan2(after.y - before.y, after.x - before.x);
+      }
+
+      function drawLane(lane) {
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        ctx.strokeStyle = lane.tint === "blue" ? "rgba(29, 111, 251, 0.14)" : "rgba(11, 181, 255, 0.13)";
+        ctx.lineWidth = width < 680 ? 14 : 24;
+        ctx.beginPath();
+        for (let step = 0; step <= 32; step++) {
+          const point = cubicPoint(lane, step / 32);
+          if (step === 0) {
+            ctx.moveTo(point.x, point.y);
+          } else {
+            ctx.lineTo(point.x, point.y);
+          }
+        }
+        ctx.stroke();
+
+        ctx.strokeStyle = lane.tint === "blue" ? "rgba(29, 111, 251, 0.32)" : "rgba(11, 181, 255, 0.3)";
+        ctx.lineWidth = 2.1;
+        ctx.setLineDash([10, 14]);
+        ctx.beginPath();
+        for (let step = 0; step <= 32; step++) {
+          const point = cubicPoint(lane, step / 32);
+          if (step === 0) {
+            ctx.moveTo(point.x, point.y);
+          } else {
+            ctx.lineTo(point.x, point.y);
+          }
+        }
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      function drawEndpoint(node, timestamp) {
+        const x = node.x - node.w / 2;
+        const y = node.y - node.h / 2;
+        const pulse = reduceMotion ? 0.4 : (Math.sin(timestamp * 0.003 + node.y * 0.02) + 1) / 2;
+
+        ctx.fillStyle = "rgba(255, 255, 255, 0.62)";
+        ctx.strokeStyle = node.active ? `rgba(29, 111, 251, ${0.22 + pulse * 0.22})` : "rgba(11, 181, 255, 0.18)";
+        ctx.lineWidth = 1;
+        roundedRect(x, y, node.w, node.h, 7);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = node.side === "in" ? "rgba(29, 111, 251, 0.58)" : "rgba(11, 181, 255, 0.58)";
+        for (let i = 0; i < 3; i++) {
+          roundedRect(x + 8 + i * 10, y + node.h / 2 - 2, 5, 4, 2);
+          ctx.fill();
+        }
+      }
+
+      function drawHub(timestamp) {
+        const x = hub.x - hub.w / 2;
+        const y = hub.y - hub.h / 2;
+        const pulse = reduceMotion ? 0.5 : (Math.sin(timestamp * 0.004) + 1) / 2;
+
+        ctx.save();
+        ctx.shadowColor = "rgba(29, 111, 251, 0.28)";
+        ctx.shadowBlur = 36;
+        ctx.fillStyle = "rgba(255, 255, 255, 0.78)";
+        ctx.strokeStyle = `rgba(29, 111, 251, ${0.32 + pulse * 0.22})`;
+        ctx.lineWidth = 1.8;
+        roundedRect(x, y, hub.w, hub.h, 18);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+
+        ctx.strokeStyle = "rgba(11, 181, 255, 0.34)";
+        ctx.lineWidth = 1.3;
+        ctx.setLineDash([7, 8]);
+        ctx.lineDashOffset = reduceMotion ? 0 : -timestamp * 0.035;
+        roundedRect(x - 12, y - 12, hub.w + 24, hub.h + 24, 24);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        const slotWidth = hub.w * 0.58;
+        const slotX = hub.x - slotWidth / 2;
+        for (let i = 0; i < 4; i++) {
+          const slotY = hub.y - 31 + i * 20;
+          const fillWidth = slotWidth * (0.34 + 0.48 * ((Math.sin(timestamp * 0.004 + i * 1.1) + 1) / 2));
+          ctx.fillStyle = "rgba(13, 27, 62, 0.09)";
+          roundedRect(slotX, slotY, slotWidth, 7, 3.5);
+          ctx.fill();
+          ctx.fillStyle = i % 2 === 0 ? "rgba(29, 111, 251, 0.56)" : "rgba(11, 181, 255, 0.56)";
+          roundedRect(slotX, slotY, fillWidth, 7, 3.5);
+          ctx.fill();
+        }
+
+        ctx.fillStyle = "rgba(29, 111, 251, 0.82)";
+        ctx.beginPath();
+        ctx.arc(hub.x, hub.y, 5 + pulse * 3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      function drawPacket(packet, timestamp) {
+        const t = reduceMotion ? packet.offset : (packet.offset + timestamp * packet.speed) % 1;
+        const point = cubicPoint(packet.lane, t);
+        const angle = cubicTangent(packet.lane, t);
+        const alpha = 0.48 + 0.46 * Math.sin(Math.PI * t);
+
+        ctx.save();
+        ctx.translate(point.x, point.y);
+        ctx.rotate(angle);
+        ctx.shadowColor = packet.lane.tint === "blue" ? "rgba(29, 111, 251, 0.4)" : "rgba(11, 181, 255, 0.38)";
+        ctx.shadowBlur = 18;
+        ctx.fillStyle = packet.lane.tint === "blue" ? `rgba(29, 111, 251, ${alpha})` : `rgba(11, 181, 255, ${alpha})`;
+        roundedRect(-packet.size / 2, -3, packet.size, 6, 3);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function drawRelay(timestamp = 0) {
+        ctx.clearRect(0, 0, width, height);
+
+        lanes.forEach(drawLane);
+        endpoints.forEach((node) => drawEndpoint(node, timestamp));
+        packets.forEach((packet) => drawPacket(packet, timestamp));
+        drawHub(timestamp);
+
+        if (!reduceMotion) {
+          requestAnimationFrame(drawRelay);
+        }
+      }
+
+      resizeRelay();
+      drawRelay();
+      window.addEventListener("resize", resizeRelay);
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Connect Open WebUI to AixRelay | AixRelay</title>
+  <meta name="description" content="Add AixRelay as an OpenAI-compatible connection in Open WebUI, select glm-5.3, and troubleshoot a missing model or failed verification." />
+  <meta name="robots" content="index,follow,max-image-preview:large" />
+  <link rel="canonical" href="https://aixrelay.com/stc/open-webui-aixrelay.html" />
+  <link rel="stylesheet" href="/stc/blog-guide.css" />
+  <link rel="icon" href="/stc/logo-3.png" />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="AixRelay" />
+  <meta property="og:title" content="Connect Open WebUI to AixRelay" />
+  <meta property="og:description" content="Add AixRelay as an OpenAI-compatible connection in Open WebUI, select glm-5.3, and troubleshoot a missing model or failed verification." />
+  <meta property="og:url" content="https://aixrelay.com/stc/open-webui-aixrelay.html" />
+  <meta property="og:image" content="https://aixrelay.com/stc/logo-3.png" />
+  <meta property="og:image:alt" content="AixRelay logo" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="Connect Open WebUI to AixRelay" />
+  <meta name="twitter:description" content="Add AixRelay as an OpenAI-compatible connection in Open WebUI, select glm-5.3, and troubleshoot a missing model or failed verification." />
+  <meta name="twitter:image" content="https://aixrelay.com/stc/logo-3.png" />
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "BlogPosting",
+          "@id": "https://aixrelay.com/stc/open-webui-aixrelay.html#article",
+          "url": "https://aixrelay.com/stc/open-webui-aixrelay.html",
+          "mainEntityOfPage": "https://aixrelay.com/stc/open-webui-aixrelay.html",
+          "headline": "Connect Open WebUI to AixRelay",
+          "description": "Add AixRelay as an OpenAI-compatible connection in Open WebUI, select glm-5.3, and troubleshoot a missing model or failed verification.",
+          "image": "https://aixrelay.com/stc/logo-3.png",
+          "datePublished": "2026-11-30",
+          "inLanguage": "en",
+          "author": { "@type": "Organization", "@id": "https://aixrelay.com/stc/#organization", "name": "AixRelay", "url": "https://aixrelay.com/" },
+          "publisher": { "@id": "https://aixrelay.com/stc/#organization" },
+          "isPartOf": { "@id": "https://aixrelay.com/stc/doc.html#blog" }
+        },
+        {
+          "@type": "BreadcrumbList",
+          "itemListElement": [
+            { "@type": "ListItem", "position": 1, "name": "AixRelay", "item": "https://aixrelay.com/" },
+            { "@type": "ListItem", "position": 2, "name": "Developer Blog", "item": "https://aixrelay.com/stc/doc.html#blog" },
+            { "@type": "ListItem", "position": 3, "name": "Connect Open WebUI to AixRelay", "item": "https://aixrelay.com/stc/open-webui-aixrelay.html" }
+          ]
+        }
+      ]
+    }
+  </script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="site-bar">
+      <a class="brand" href="/">
+        <img src="/stc/logo-3.png" alt="" width="32" height="32" />
+        AixRelay
+      </a>
+      <nav aria-label="Primary navigation">
+        <a href="/stc/doc.html">API Docs</a>
+        <a href="/pricing">Pricing</a>
+        <a href="/model-status">Model Status</a>
+      </nav>
+    </div>
+  </header>
+  <main class="guide">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="/stc/doc.html#blog">Developer Blog</a>
+    </nav>
+    <article>
+      <header>
+        <h1>Connect Open WebUI to AixRelay</h1>
+        <p class="byline">AixRelay · <time datetime="2026-11-30">November 30, 2026</time></p>
+        <p class="lead">Add AixRelay as an OpenAI-compatible connection in Open WebUI, select glm-5.3, and troubleshoot a missing model or failed verification.</p>
+      </header>
+
+      <h2 id="before-you-start">What you need</h2>
+      <p>Use an Open WebUI instance where you can edit admin connections, an <a href="/sign-in">AixRelay API key</a>, and an account with access to <code>glm-5.3</code>. Check the <a href="/pricing">current catalog</a> for the model ID and rate. The Open WebUI server needs outbound HTTPS access to <code>aixrelay.com</code>.</p>
+
+      <h2 id="add-connection">Add the API connection</h2>
+      <ol>
+        <li>In the Open WebUI admin settings, open <strong>Connections</strong> and find <strong>Manage OpenAI API Connections</strong>.</li>
+        <li>Select <strong>Add Connection</strong>. Set <strong>URL</strong> to <code>https://aixrelay.com/v1</code> and paste the AixRelay key into the <strong>API Key</strong> field.</li>
+        <li>Use <strong>Verify Connection</strong> to check model discovery. If you want a short model list, add <code>glm-5.3</code> under <strong>Model IDs</strong>, then save the connection.</li>
+        <li>Start a new chat, select <code>glm-5.3</code>, and send a plain text request such as <code>Suggest three names for a demo project.</code> A model appearing in the selector confirms discovery. A reply in chat confirms inference.</li>
+      </ol>
+      <p class="note">The setup steps follow Open WebUI's connection guide. AixRelay's public catalog lists <code>glm-5.3</code>, and a request to <code>/v1/models</code> without a key returned HTTP 401 on November 30, 2026. Use the chat step above to verify inference with your own connection. <a href="https://docs.openwebui.com/getting-started/quick-start/connect-a-provider/starting-with-openai-compatible/">Open WebUI connection guide</a>.</p>
+
+      <h2 id="debug">If the model is missing or chat fails</h2>
+      <ul>
+        <li><strong>Verification returns 401.</strong> Check the key on the saved connection. Test it against <code>GET https://aixrelay.com/v1/models</code> with Bearer authentication. The endpoint returns 401 without a valid key.</li>
+        <li><strong>The connection verifies, but the model is absent.</strong> Check the connection's allowlist and your account's model access. Use the exact model ID, including punctuation. Check any Open WebUI access restrictions for the signed-in user.</li>
+        <li><strong>Chat returns 404 or HTML.</strong> Check the URL field for an extra <code>/v1</code> or a full <code>/chat/completions</code> path. Open WebUI appends the operation path to the base URL.</li>
+        <li><strong>Plain chat works, but a tool or attachment fails.</strong> Check the chosen route's capabilities and test the feature separately with a small request.</li>
+      </ul>
+      <p class="note">On a shared Open WebUI instance, requests made through the saved key can use that AixRelay account's credits. Review access to the connection before enabling it for other users.</p>
+
+      <section class="related" aria-labelledby="related-heading">
+        <h2 id="related-heading">Related guides</h2>
+        <ul>
+          <li><a href="/stc/aixrelay-api-troubleshooting.html">Diagnose AixRelay API errors</a></li>
+          <li><a href="/stc/estimate-llm-token-costs.html">Estimate the cost of a chat request</a></li>
+        </ul>
+      </section>
+    </article>
+  </main>
+  <footer class="site-footer">
+    <div class="site-bar">
+      <span>© 2026 AixRelay</span>
+      <nav aria-label="Footer navigation">
+        <a href="/stc/doc.html#blog">Developer Blog</a>
+        <a href="/stc/privacy.html">Privacy</a>
+        <a href="mailto:support@aixrelay.com">Support</a>
+      </nav>
+    </div>
+  </footer>
+</body>
+</html>

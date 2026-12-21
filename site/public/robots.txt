@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /stc/
+Disallow: /stc/index.html.bak
+
+Sitemap: https://aixrelay.com/stc/sitemap.xml

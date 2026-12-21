@@ -1,30 +1,13 @@
 ---
-import BaseLayout from '@/layouts/BaseLayout.astro'
-import { DocsWorkbench } from '@/components/DocsWorkbench'
----
-<BaseLayout
-  titleZh="接入文档"
-  titleEn="Documentation"
-  descriptionZh="30 秒快速接入指南：覆盖 OpenAI、Claude、Gemini 原生协议及 Cursor、Claude Code、Codex CLI 配置。"
-  descriptionEn="30-second quickstart for OpenAI, Claude, Gemini protocols and popular AI IDEs/CLIs."
-  currentPath="/docs"
->
-  <section class="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
-    <div class="mb-10 max-w-2xl border-b border-[var(--border)] pb-8">
-      <p class="text-xs font-semibold uppercase tracking-wider text-[var(--accent)]">
-        <span data-i18n-lang="zh">开发者文档</span>
-        <span data-i18n-lang="en">Developer Documentation</span>
-      </p>
-      <h1 class="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">
-        <span data-i18n-lang="zh">快速接入与使用指南</span>
-        <span data-i18n-lang="en">Quickstart & Integration Guide</span>
-      </h1>
-      <p class="mt-2.5 text-sm text-[var(--fg-muted)]">
-        <span data-i18n-lang="zh">所有代码示例均自动填入当前站点网关地址，一键复制即可运行。</span>
-        <span data-i18n-lang="en">Every code example automatically uses your live gateway origin and is ready to copy-paste.</span>
-      </p>
-    </div>
+import { readFileSync } from 'node:fs'
 
-    <DocsWorkbench client:load />
-  </section>
-</BaseLayout>
+const source = readFileSync(new URL('../../public/stc/doc.html', import.meta.url), 'utf8')
+const head = source.match(/<head[^>]*>([\s\S]*?)<\/head>/i)?.[1] ?? ''
+const body = source.match(/<body[^>]*>([\s\S]*?)<\/body>/i)?.[1] ?? ''
+const bodyClass = source.match(/<body[^>]*class="([^"]*)"/i)?.[1] ?? ''
+---
+<!doctype html>
+<html lang="en" class="scroll-smooth">
+  <head set:html={head}></head>
+  <body class={bodyClass} set:html={body}></body>
+</html>

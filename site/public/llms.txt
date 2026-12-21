@@ -1,0 +1,32 @@
+# AixRelay
+
+> AixRelay provides one OpenAI-compatible Chat Completions API for supported models. It uses prepaid wallet credits and bills by token, with separate input and output rates and no monthly subscription.
+
+- SDK base URL: `https://aixrelay.com/v1`
+- Chat endpoint: `POST https://aixrelay.com/v1/chat/completions`
+- Authentication: `Authorization: Bearer YOUR_AIXRELAY_API_KEY`
+- Example model ID: `glm-5.3`. Check the live catalog for model IDs and rates, and your account for access.
+- Capacity includes leased and managed compute and configured third-party routes. The selected route can depend on model availability, capacity, and service health.
+
+## Product and API
+
+- [Homepage](https://aixrelay.com/stc/): Service overview, a model price comparison, and FAQ.
+- [API documentation](https://aixrelay.com/stc/doc.html): Chat Completions quickstart, authentication, streaming, and client setup.
+- [Model catalog and pricing](https://aixrelay.com/pricing): Current AixRelay rates in USD per million input or output tokens. Model capabilities and rates may change.
+- [Model status](https://aixrelay.com/model-status): Current availability and latency by model.
+- [Sign in](https://aixrelay.com/sign-in): Create or manage API keys from your account.
+
+## Developer tutorials
+
+- [Connect Open WebUI to AixRelay](https://aixrelay.com/stc/open-webui-aixrelay.html): Set the URL and key, select a model, and diagnose missing models or failed verification.
+- [Stream Chat Completions with Python](https://aixrelay.com/stc/python-streaming-chat-completions.html): Print text deltas and handle buffering and interrupted streams.
+- [Troubleshoot AixRelay API errors and timeouts](https://aixrelay.com/stc/aixrelay-api-troubleshooting.html): Diagnose 401, 429, and timeouts with a minimal request, including an observed cancellation after about two minutes.
+- [Estimate LLM API costs from token usage](https://aixrelay.com/stc/estimate-llm-token-costs.html): Calculate a budget from input and output token counts, and reconcile it with recorded usage.
+
+## Policies
+
+- [Privacy Policy](https://aixrelay.com/stc/privacy.html): How AixRelay and configured third-party routes handle request content and usage metadata.
+- [Terms of Service](https://aixrelay.com/stc/terms.html): Service terms and model license responsibilities.
+- [Refund Policy](https://aixrelay.com/stc/refund.html): Eligibility and how to request a wallet refund.
+- [Acceptable Use](https://aixrelay.com/stc/acceptable-use.html): Usage restrictions.
+- [Support](mailto:support@aixrelay.com): Contact for API, billing, or account questions.

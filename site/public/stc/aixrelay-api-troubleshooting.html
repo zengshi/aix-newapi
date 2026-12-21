@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Troubleshoot AixRelay API Errors and Timeouts | AixRelay</title>
+  <meta name="description" content="Diagnose 401, 429, and timeout errors with a minimal request, safe retry rules, model status checks, and the details support needs." />
+  <meta name="robots" content="index,follow,max-image-preview:large" />
+  <link rel="canonical" href="https://aixrelay.com/stc/aixrelay-api-troubleshooting.html" />
+  <link rel="stylesheet" href="/stc/blog-guide.css" />
+  <link rel="icon" href="/stc/logo-3.png" />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="AixRelay" />
+  <meta property="og:title" content="Troubleshoot AixRelay API Errors and Timeouts" />
+  <meta property="og:description" content="Diagnose 401, 429, and timeout errors with a minimal request, safe retry rules, model status checks, and the details support needs." />
+  <meta property="og:url" content="https://aixrelay.com/stc/aixrelay-api-troubleshooting.html" />
+  <meta property="og:image" content="https://aixrelay.com/stc/logo-3.png" />
+  <meta property="og:image:alt" content="AixRelay logo" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="Troubleshoot AixRelay API Errors and Timeouts" />
+  <meta name="twitter:description" content="Diagnose 401, 429, and timeout errors with a minimal request, safe retry rules, model status checks, and the details support needs." />
+  <meta name="twitter:image" content="https://aixrelay.com/stc/logo-3.png" />
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "BlogPosting",
+          "@id": "https://aixrelay.com/stc/aixrelay-api-troubleshooting.html#article",
+          "url": "https://aixrelay.com/stc/aixrelay-api-troubleshooting.html",
+          "mainEntityOfPage": "https://aixrelay.com/stc/aixrelay-api-troubleshooting.html",
+          "headline": "Troubleshoot AixRelay API Errors and Timeouts",
+          "description": "Diagnose 401, 429, and timeout errors with a minimal request, safe retry rules, model status checks, and the details support needs.",
+          "image": "https://aixrelay.com/stc/logo-3.png",
+          "datePublished": "2026-11-30",
+          "inLanguage": "en",
+          "author": { "@type": "Organization", "@id": "https://aixrelay.com/stc/#organization", "name": "AixRelay", "url": "https://aixrelay.com/" },
+          "publisher": { "@id": "https://aixrelay.com/stc/#organization" },
+          "isPartOf": { "@id": "https://aixrelay.com/stc/doc.html#blog" }
+        },
+        {
+          "@type": "BreadcrumbList",
+          "itemListElement": [
+            { "@type": "ListItem", "position": 1, "name": "AixRelay", "item": "https://aixrelay.com/" },
+            { "@type": "ListItem", "position": 2, "name": "Developer Blog", "item": "https://aixrelay.com/stc/doc.html#blog" },
+            { "@type": "ListItem", "position": 3, "name": "Troubleshoot AixRelay API Errors and Timeouts", "item": "https://aixrelay.com/stc/aixrelay-api-troubleshooting.html" }
+          ]
+        }
+      ]
+    }
+  </script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="site-bar">
+      <a class="brand" href="/">
+        <img src="/stc/logo-3.png" alt="" width="32" height="32" />
+        AixRelay
+      </a>
+      <nav aria-label="Primary navigation">
+        <a href="/stc/doc.html">API Docs</a>
+        <a href="/pricing">Pricing</a>
+        <a href="/model-status">Model Status</a>
+      </nav>
+    </div>
+  </header>
+  <main class="guide">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="/stc/doc.html#blog">Developer Blog</a>
+    </nav>
+    <article>
+      <header>
+        <h1>Troubleshoot AixRelay API Errors and Timeouts</h1>
+        <p class="byline">AixRelay · <time datetime="2026-11-30">November 30, 2026</time></p>
+        <p class="lead">Diagnose 401, 429, and timeout errors with a minimal request, safe retry rules, model status checks, and the details support needs.</p>
+      </header>
+
+      <h2 id="reproduce">Start with one small request</h2>
+      <p>If an SDK, chat UI, or job fails, try one short, non-streaming request from the same machine. Use the same AixRelay key and model ID as the failing integration. A successful short request helps isolate problems in the client, stream, or original input. This example can consume a small amount of wallet credit when authenticated.</p>
+      <pre><code>curl -sS --max-time 60 -i https://aixrelay.com/v1/chat/completions \
+  -H "Authorization: Bearer $AIXRELAY_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"model":"glm-5.3","messages":[{"role":"user","content":"Reply with OK."}],"max_tokens":64}'</code></pre>
+      <p>Inspect the HTTP status and error message before changing timeouts or retry settings. When present, keep the request ID from the response headers or error body. Share only the details needed to reproduce the issue.</p>
+
+      <h2 id="status-codes">Decide what to do from the response</h2>
+      <ul>
+        <li><strong>401.</strong> Check that the key is active, that your application reads the expected environment variable, and that the header uses <code>Authorization: Bearer</code>. A request to <code>/v1/models</code> without a key returns 401.</li>
+        <li><strong>400, 403, or 404.</strong> Read the response. Check the JSON body, model ID, account or key access, and whether the client joined <code>/v1</code> with <code>/chat/completions</code> only once.</li>
+        <li><strong>429.</strong> Reduce concurrency and check the error details for rate or capacity limits. Honor <code>Retry-After</code> when present. For safe retries, set a small retry limit and add jitter so concurrent jobs do not retry together.</li>
+        <li><strong>5xx or timeout.</strong> Compare a short request with the original workload, check the <a href="/model-status">current model status</a>, and inspect client and proxy timeouts separately. A client timeout can occur without a server HTTP response.</li>
+      </ul>
+
+      <h2 id="support">When a request consistently stops at the same time</h2>
+      <p>In one AixRelay troubleshooting case, a chat request ended after about 120 seconds and the gateway logged a cancellation with status 499. That log entry showed that the downstream connection closed. Identifying where the deadline expired requires comparing the caller and gateway logs for the same request.</p>
+      <p>If your requests repeatedly stop at almost the same duration, compare the SDK deadline, the reverse proxy's connection and read timeouts, and the job's total execution budget. Record whether any output arrived before the connection closed. Those details help locate the component that ended the request.</p>
+      <p class="note">For a support request, include the timestamp with timezone, model ID, HTTP status or exception, whether streaming was enabled, and the request ID if available. Exclude API keys and private input. <a href="mailto:support@aixrelay.com">Email AixRelay support</a>.</p>
+
+      <section class="related" aria-labelledby="related-heading">
+        <h2 id="related-heading">Related guides</h2>
+        <ul>
+          <li><a href="/stc/python-streaming-chat-completions.html">Verify streaming from a clean Python client</a></li>
+          <li><a href="/stc/open-webui-aixrelay.html">Check the connection in Open WebUI</a></li>
+        </ul>
+      </section>
+    </article>
+  </main>
+  <footer class="site-footer">
+    <div class="site-bar">
+      <span>© 2026 AixRelay</span>
+      <nav aria-label="Footer navigation">
+        <a href="/stc/doc.html#blog">Developer Blog</a>
+        <a href="/stc/privacy.html">Privacy</a>
+        <a href="mailto:support@aixrelay.com">Support</a>
+      </nav>
+    </div>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,13 @@
+---
+import { readFileSync } from 'node:fs'
+
+const source = readFileSync(new URL('../../public/stc/refund.html', import.meta.url), 'utf8')
+const head = source.match(/<head[^>]*>([\s\S]*?)<\/head>/i)?.[1] ?? ''
+const body = source.match(/<body[^>]*>([\s\S]*?)<\/body>/i)?.[1] ?? ''
+const bodyClass = source.match(/<body[^>]*class="([^"]*)"/i)?.[1] ?? ''
+---
+<!doctype html>
+<html lang="en" class="scroll-smooth">
+  <head set:html={head}></head>
+  <body class={bodyClass} set:html={body}></body>
+</html>

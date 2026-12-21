@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Estimate LLM API Costs from Token Usage | AixRelay</title>
+  <meta name="description" content="Calculate separate input and output costs per million tokens, budget for repeated chat requests, and compare estimates with AixRelay usage." />
+  <meta name="robots" content="index,follow,max-image-preview:large" />
+  <link rel="canonical" href="https://aixrelay.com/stc/estimate-llm-token-costs.html" />
+  <link rel="stylesheet" href="/stc/blog-guide.css" />
+  <link rel="icon" href="/stc/logo-3.png" />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="AixRelay" />
+  <meta property="og:title" content="Estimate LLM API Costs from Token Usage" />
+  <meta property="og:description" content="Calculate separate input and output costs per million tokens, budget for repeated chat requests, and compare estimates with AixRelay usage." />
+  <meta property="og:url" content="https://aixrelay.com/stc/estimate-llm-token-costs.html" />
+  <meta property="og:image" content="https://aixrelay.com/stc/logo-3.png" />
+  <meta property="og:image:alt" content="AixRelay logo" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="Estimate LLM API Costs from Token Usage" />
+  <meta name="twitter:description" content="Calculate separate input and output costs per million tokens, budget for repeated chat requests, and compare estimates with AixRelay usage." />
+  <meta name="twitter:image" content="https://aixrelay.com/stc/logo-3.png" />
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "BlogPosting",
+          "@id": "https://aixrelay.com/stc/estimate-llm-token-costs.html#article",
+          "url": "https://aixrelay.com/stc/estimate-llm-token-costs.html",
+          "mainEntityOfPage": "https://aixrelay.com/stc/estimate-llm-token-costs.html",
+          "headline": "Estimate LLM API Costs from Token Usage",
+          "description": "Calculate separate input and output costs per million tokens, budget for repeated chat requests, and compare estimates with AixRelay usage.",
+          "image": "https://aixrelay.com/stc/logo-3.png",
+          "datePublished": "2026-11-30",
+          "inLanguage": "en",
+          "author": { "@type": "Organization", "@id": "https://aixrelay.com/stc/#organization", "name": "AixRelay", "url": "https://aixrelay.com/" },
+          "publisher": { "@id": "https://aixrelay.com/stc/#organization" },
+          "isPartOf": { "@id": "https://aixrelay.com/stc/doc.html#blog" }
+        },
+        {
+          "@type": "BreadcrumbList",
+          "itemListElement": [
+            { "@type": "ListItem", "position": 1, "name": "AixRelay", "item": "https://aixrelay.com/" },
+            { "@type": "ListItem", "position": 2, "name": "Developer Blog", "item": "https://aixrelay.com/stc/doc.html#blog" },
+            { "@type": "ListItem", "position": 3, "name": "Estimate LLM API Costs from Token Usage", "item": "https://aixrelay.com/stc/estimate-llm-token-costs.html" }
+          ]
+        }
+      ]
+    }
+  </script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="site-bar">
+      <a class="brand" href="/">
+        <img src="/stc/logo-3.png" alt="" width="32" height="32" />
+        AixRelay
+      </a>
+      <nav aria-label="Primary navigation">
+        <a href="/stc/doc.html">API Docs</a>
+        <a href="/pricing">Pricing</a>
+        <a href="/model-status">Model Status</a>
+      </nav>
+    </div>
+  </header>
+  <main class="guide">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="/stc/doc.html#blog">Developer Blog</a>
+    </nav>
+    <article>
+      <header>
+        <h1>Estimate LLM API Costs from Token Usage</h1>
+        <p class="byline">AixRelay · <time datetime="2026-11-30">November 30, 2026</time></p>
+        <p class="lead">Calculate separate input and output costs per million tokens, budget for repeated chat requests, and compare estimates with AixRelay usage.</p>
+      </header>
+
+      <h2 id="get-rates">Find the rates for the model and route</h2>
+      <p>Open the <a href="/pricing">AixRelay pricing catalog</a> and note the input and output prices in USD per million tokens for your model and applicable group. Review any tier or cache details before estimating workloads that can trigger them. Keep the model ID, date, and rates with your estimate so you can reproduce it later.</p>
+
+      <h2 id="example">Worked example for 1,000 chat requests</h2>
+      <p>On <time datetime="2026-11-30">November 30, 2026</time>, the displayed default-group rates for <code>glm-5.3</code> were <strong>$0.1358 per million input tokens</strong> and <strong>$0.4268 per million output tokens</strong>. Suppose each request averages 2,000 uncached input tokens and 500 output tokens. Multiply each token total by its own rate.</p>
+      <pre><code>1,000 requests × 2,000 input tokens  = 2,000,000 input tokens
+1,000 requests ×   500 output tokens =   500,000 output tokens
+
+Input cost  = 2,000,000 / 1,000,000 × $0.1358 = $0.2716
+Output cost =   500,000 / 1,000,000 × $0.4268 = $0.2134
+Total estimate                              = $0.4850</code></pre>
+      <p>The rates come from the November 30 pricing catalog. The token volumes are planning assumptions. Check current rates and applicable tiers when you run your own calculation. <a href="/api/pricing">AixRelay public pricing data</a>.</p>
+
+      <h2 id="check-usage">Check a small sample against actual usage</h2>
+      <ol>
+        <li>Send a few representative short and long requests. If the response includes a <code>usage</code> object, record <code>prompt_tokens</code> and <code>completion_tokens</code>.</li>
+        <li>Compare the estimate with the request's token counts and credit use in your AixRelay dashboard. Check the model, group, and any applicable cache or tier pricing if the numbers differ.</li>
+        <li>Budget for conversation history sent with each turn, longer answers, and repeated calls. Use an output limit appropriate for your app and monitor wallet use after deployment.</li>
+      </ol>
+      <p class="note">For a quick budget, measure a representative request first. A prompt's character count can give a rough sense of length, while the response and account usage provide the token counts for billing estimates.</p>
+
+      <section class="related" aria-labelledby="related-heading">
+        <h2 id="related-heading">Related guides</h2>
+        <ul>
+          <li><a href="/stc/python-streaming-chat-completions.html">Try a short streaming request</a></li>
+          <li><a href="/stc/aixrelay-api-troubleshooting.html">Check whether failed requests were repeated</a></li>
+        </ul>
+      </section>
+    </article>
+  </main>
+  <footer class="site-footer">
+    <div class="site-bar">
+      <span>© 2026 AixRelay</span>
+      <nav aria-label="Footer navigation">
+        <a href="/stc/doc.html#blog">Developer Blog</a>
+        <a href="/stc/privacy.html">Privacy</a>
+        <a href="mailto:support@aixrelay.com">Support</a>
+      </nav>
+    </div>
+  </footer>
+</body>
+</html>

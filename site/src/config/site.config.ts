@@ -15,26 +15,26 @@ export interface BilingualText {
 export const siteConfig = {
   brand: {
     /** 品牌默认名称（后台 system_name 生效时自动覆写） */
-    name: 'AIX Relay',
+    name: 'AixRelay',
     /** Logo 短标（无图片 Logo 时显示） */
-    monogram: 'AX',
+    monogram: 'AR',
     /** 自定义 Logo URL，留空则优先用后台 logo 或内置渐变标 */
-    logoUrl: '',
+    logoUrl: '/stc/logo-3.png',
     /** 站点默认线上域名（用于 SEO Canonical 与接入文档示例） */
-    domain: 'https://api.example.com',
+    domain: 'https://aixrelay.com',
     /** 对外 API Base URL（前端在浏览器中会自动优先使用 window.location.origin） */
-    apiBaseUrl: 'https://api.example.com/v1',
+    apiBaseUrl: 'https://aixrelay.com/v1',
     tagline: {
-      zh: '面向生产级应用的统一大模型 API 网关',
-      en: 'Unified Production AI Model Gateway',
+      zh: '面向开源大模型的统一 API 网关',
+      en: 'Unified API Gateway for Open-Weight Models',
     } satisfies BilingualText,
     heroTitle: {
-      zh: '一个接口，稳定直连全球顶尖大模型',
-      en: 'One Unified API for Every Frontier Model',
+      zh: '一个接口，连接主流开源大模型',
+      en: 'A Unified API Gateway for Open-Weight Models',
     } satisfies BilingualText,
     heroSubtitle: {
-      zh: '兼容 OpenAI、Anthropic Claude 与 Google Gemini 全栈协议。内置多线路高可用调度、毫秒级无感容灾与透明计费，让你的 AI 应用从开发到大规模上线始终在线。',
-      en: 'Drop-in compatible with OpenAI, Anthropic Claude, and Google Gemini protocols. Engineered with multi-route routing, invisible backend failover, and transparent usage metering for production workloads.',
+      zh: '兼容 OpenAI Chat Completions，按 Token 计费，无月费，并提供实时价格与模型状态。',
+      en: 'One OpenAI-compatible Chat Completions API with pay-as-you-go billing, live rates, and model status.',
     } satisfies BilingualText,
   },
 
@@ -59,6 +59,7 @@ export const siteConfig = {
     { href: '/pricing', label: { zh: '模型与定价', en: 'Pricing' } },
     { href: '/model-status', label: { zh: '服务状态', en: 'Status' } },
     { href: '/docs', label: { zh: '接入文档', en: 'Docs' } },
+    { href: '/docs#blog', label: { zh: '开发者博客', en: 'Developer Blog' } },
     { href: '/coupon', label: { zh: '领券活动', en: 'Promotions' } },
   ],
 
@@ -72,26 +73,25 @@ export const siteConfig = {
 
   /** 首页默认展示的代表性模型示例（有实时 /api/pricing 数据时自动替换为真实数据） */
   featuredModelHints: [
-    'claude-opus-4-6',
-    'claude-sonnet-4-6',
-    'gpt-5.4',
-    'gpt-5-mini',
-    'gemini-2.5-pro',
-    'deepseek-chat',
+    'glm-5.3',
+    'deepseek-v4.1-flash-1017',
+    'mimo-v2.6-pro',
+    'qwen3.8-max',
+    'kimi-k3.1-pro',
   ],
 
   /** 联系与社区链接（留空则自动隐藏） */
   links: {
-    email: 'support@example.com',
+    email: 'support@aixrelay.com',
     github: '',
     telegram: '',
-    discord: '',
+    discord: 'https://discord.gg/9E43KFBha',
     docsExternal: '',
   },
 
   /** 法律条款与版权后缀（与后台 /api/privacy-policy 和 /api/user-agreement 联动） */
   legal: {
-    companyName: 'AIX Relay',
+    companyName: 'AixRelay',
     icp: '',
     copyrightStartYear: 2025,
   },

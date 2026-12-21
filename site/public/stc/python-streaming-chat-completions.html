@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Stream Chat Completions with Python on AixRelay | AixRelay</title>
+  <meta name="description" content="Use the OpenAI Python SDK with AixRelay, print text as it arrives, and handle empty chunks, timeouts, and interrupted streams." />
+  <meta name="robots" content="index,follow,max-image-preview:large" />
+  <link rel="canonical" href="https://aixrelay.com/stc/python-streaming-chat-completions.html" />
+  <link rel="stylesheet" href="/stc/blog-guide.css" />
+  <link rel="icon" href="/stc/logo-3.png" />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="AixRelay" />
+  <meta property="og:title" content="Stream Chat Completions with Python on AixRelay" />
+  <meta property="og:description" content="Use the OpenAI Python SDK with AixRelay, print text as it arrives, and handle empty chunks, timeouts, and interrupted streams." />
+  <meta property="og:url" content="https://aixrelay.com/stc/python-streaming-chat-completions.html" />
+  <meta property="og:image" content="https://aixrelay.com/stc/logo-3.png" />
+  <meta property="og:image:alt" content="AixRelay logo" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="Stream Chat Completions with Python on AixRelay" />
+  <meta name="twitter:description" content="Use the OpenAI Python SDK with AixRelay, print text as it arrives, and handle empty chunks, timeouts, and interrupted streams." />
+  <meta name="twitter:image" content="https://aixrelay.com/stc/logo-3.png" />
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "BlogPosting",
+          "@id": "https://aixrelay.com/stc/python-streaming-chat-completions.html#article",
+          "url": "https://aixrelay.com/stc/python-streaming-chat-completions.html",
+          "mainEntityOfPage": "https://aixrelay.com/stc/python-streaming-chat-completions.html",
+          "headline": "Stream Chat Completions with Python on AixRelay",
+          "description": "Use the OpenAI Python SDK with AixRelay, print text as it arrives, and handle empty chunks, timeouts, and interrupted streams.",
+          "image": "https://aixrelay.com/stc/logo-3.png",
+          "datePublished": "2026-11-30",
+          "inLanguage": "en",
+          "author": { "@type": "Organization", "@id": "https://aixrelay.com/stc/#organization", "name": "AixRelay", "url": "https://aixrelay.com/" },
+          "publisher": { "@id": "https://aixrelay.com/stc/#organization" },
+          "isPartOf": { "@id": "https://aixrelay.com/stc/doc.html#blog" }
+        },
+        {
+          "@type": "BreadcrumbList",
+          "itemListElement": [
+            { "@type": "ListItem", "position": 1, "name": "AixRelay", "item": "https://aixrelay.com/" },
+            { "@type": "ListItem", "position": 2, "name": "Developer Blog", "item": "https://aixrelay.com/stc/doc.html#blog" },
+            { "@type": "ListItem", "position": 3, "name": "Stream Chat Completions with Python on AixRelay", "item": "https://aixrelay.com/stc/python-streaming-chat-completions.html" }
+          ]
+        }
+      ]
+    }
+  </script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="site-bar">
+      <a class="brand" href="/">
+        <img src="/stc/logo-3.png" alt="" width="32" height="32" />
+        AixRelay
+      </a>
+      <nav aria-label="Primary navigation">
+        <a href="/stc/doc.html">API Docs</a>
+        <a href="/pricing">Pricing</a>
+        <a href="/model-status">Model Status</a>
+      </nav>
+    </div>
+  </header>
+  <main class="guide">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="/stc/doc.html#blog">Developer Blog</a>
+    </nav>
+    <article>
+      <header>
+        <h1>Stream Chat Completions with Python on AixRelay</h1>
+        <p class="byline">AixRelay · <time datetime="2026-11-30">November 30, 2026</time></p>
+        <p class="lead">Use the OpenAI Python SDK with AixRelay, print text as it arrives, and handle empty chunks, timeouts, and interrupted streams.</p>
+      </header>
+
+      <h2 id="setup">Set up the Python client</h2>
+      <p>This example fits a terminal app that should print its answer as it arrives. Install the <code>openai</code> package in your Python environment and set <code>AIXRELAY_API_KEY</code> in that environment. Use your own <a href="/sign-in">AixRelay API key</a> and verify the model ID in the <a href="/pricing">current catalog</a>.</p>
+      <pre><code>python -m pip install openai</code></pre>
+
+      <h2 id="stream">Print text as it arrives</h2>
+      <p>Save this example as <code>stream_chat.py</code> and run <code>python stream_chat.py</code>. It prints text as it arrives and checks for a final <code>finish_reason</code>. Automatic retries are disabled so the terminal shows request failures directly.</p>
+      <pre><code>import os
+import sys
+
+from openai import OpenAI, OpenAIError
+
+client = OpenAI(
+    api_key=os.environ["AIXRELAY_API_KEY"],
+    base_url="https://aixrelay.com/v1",
+    timeout=60.0,
+    max_retries=0,
+)
+
+try:
+    finished = False
+    with client.chat.completions.create(
+        model="glm-5.3-flash",
+        messages=[
+            {"role": "user", "content": "Explain HTTP streaming in two sentences."}
+        ],
+        stream=True,
+    ) as stream:
+        for chunk in stream:
+            if not chunk.choices:
+                continue
+            choice = chunk.choices[0]
+            if choice.delta.content:
+                print(choice.delta.content, end="", flush=True)
+            if choice.finish_reason is not None:
+                finished = True
+    print()
+    if not finished:
+        print("The stream ended early; any output above may be partial.",
+              file=sys.stderr)
+        raise SystemExit(1)
+except OpenAIError as exc:
+    print(f"\nStream failed ({type(exc).__name__}).", file=sys.stderr)
+    raise SystemExit(1) from None</code></pre>
+
+      <h2 id="verify">Verify the stream</h2>
+      <ul>
+        <li><strong>Text arrives in parts.</strong> The streaming path is working. Some chunks carry metadata or a role instead of displayable text.</li>
+        <li><strong>The API responds, but your web app shows everything at once.</strong> Try the terminal example first. If it streams there, check whether your app, framework, or reverse proxy buffers the response.</li>
+        <li><strong>The stream ends during a reply.</strong> Mark the displayed output as partial. Avoid automatically replaying after output has started, since the previous call may have incurred usage. Let the user decide whether to resubmit.</li>
+      </ul>
+      <p>Choose timeouts to fit your application and test the exact model and options you will use in production. <a href="/stc/doc.html#streaming">AixRelay streaming reference</a>.</p>
+
+      <section class="related" aria-labelledby="related-heading">
+        <h2 id="related-heading">Related guides</h2>
+        <ul>
+          <li><a href="/stc/aixrelay-api-troubleshooting.html">Troubleshoot timeouts and rate limits</a></li>
+          <li><a href="/stc/estimate-llm-token-costs.html">Estimate the cost of streaming requests</a></li>
+        </ul>
+      </section>
+    </article>
+  </main>
+  <footer class="site-footer">
+    <div class="site-bar">
+      <span>© 2026 AixRelay</span>
+      <nav aria-label="Footer navigation">
+        <a href="/stc/doc.html#blog">Developer Blog</a>
+        <a href="/stc/privacy.html">Privacy</a>
+        <a href="mailto:support@aixrelay.com">Support</a>
+      </nav>
+    </div>
+  </footer>
+</body>
+</html>
