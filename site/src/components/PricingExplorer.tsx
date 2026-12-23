@@ -14,13 +14,6 @@ interface ReferenceRate {
   output: number
 }
 
-const PUBLIC_REFERENCE_RATES: Record<string, ReferenceRate> = {
-  'glm-5.4': { input: 1.4, output: 4.4 },
-  'glm-5.3': { input: 1.4, output: 4.4 },
-  'qwen4-max': { input: 1.413, output: 4.24 },
-  hy4: { input: 0.83, output: 2.5 },
-}
-
 function formatDollar(value: number): string {
   if (!Number.isFinite(value)) return '—'
   if (value === 0) return '$0'
@@ -33,18 +26,27 @@ function extractBillingRate(expression: string | undefined, variable: 'p' | 'c')
   return match ? Number(match[1]) : null
 }
 
-function currentRates(item: PricingItem, groupRatio: number): ReferenceRate | null {
+function referenceRates(item: PricingItem): ReferenceRate | null {
   if (item.billing_mode === 'tiered_expr') {
     const input = extractBillingRate(item.billing_expr, 'p')
     const output = extractBillingRate(item.billing_expr, 'c')
     if (input !== null && output !== null) {
-      return { input: input * groupRatio, output: output * groupRatio }
+      return { input, output }
     }
     return null
   }
   return {
-    input: item.model_ratio * 2 * groupRatio,
-    output: item.model_ratio * (item.completion_ratio || 1) * 2 * groupRatio,
+    input: item.model_ratio * 2,
+    output: item.model_ratio * (item.completion_ratio || 1) * 2,
+  }
+}
+
+function currentRates(item: PricingItem, groupRatio: number): ReferenceRate | null {
+  const reference = referenceRates(item)
+  if (!reference) return null
+  return {
+    input: reference.input * groupRatio,
+    output: reference.output * groupRatio,
   }
 }
 
@@ -308,7 +310,7 @@ export function PricingExplorer() {
                     {filteredModels.map((item) => {
                       const vendorName = displayVendorName(item, vendorMap)
                       const current = currentRates(item, activeGroupRatio)
-                      const reference = PUBLIC_REFERENCE_RATES[item.model_name.toLowerCase()] ?? null
+                      const reference = referenceRates(item)
                       return (
                         <tr
                           key={item.model_name}
@@ -383,8 +385,8 @@ export function PricingExplorer() {
           <p className="text-xs leading-6 text-[var(--fg-subtle)]">
             {pickText(
               lang,
-              '费率按每百万 Token 计。原价仅在可对应的公开参考价中展示；未核实的型号显示为 —。',
-              'Rates are per 1M tokens. Public reference prices are shown only where a matching rate is available; unverified models show —.'
+              '费率按每百万 Token 计。多档计费模型显示基础档输入/输出费率，实际账单按适用档位计算。',
+              'Rates are per 1M tokens. For tiered models, the reference column shows the base tier; billing follows the tier that applies to each request.'
             )}
             {' '}
             <a className="underline hover:text-[var(--fg)]" href="https://www.alibabacloud.com/help/en/model-studio/model-pricing" target="_blank" rel="noreferrer">Alibaba</a>
