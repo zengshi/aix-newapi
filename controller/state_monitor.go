@@ -440,8 +440,7 @@ func saveStateMonitorCheck(result stateMonitorResult) {
 	stateMonitorHistory.Unlock()
 }
 
-func stateMonitorTimeline(groupID uint, modelName string, checkedAt time.Time, options stateMonitorOptions) ([]stateMonitorTimelinePoint, float64) {
-	since := checkedAt.Add(-time.Duration(options.BucketMinutes*options.MaxTimeline) * time.Minute)
+func stateMonitorTimeline(groupID uint, modelName string, endAt time.Time, options stateMonitorOptions) ([]stateMonitorTimelinePoint, float64) {
 	key := fmt.Sprintf("%d\x00%s", groupID, modelName)
 	stateMonitorHistory.RLock()
 	checks := append([]model.StateMonitorCheck(nil), stateMonitorHistory.checks[key]...)
@@ -451,18 +450,25 @@ func stateMonitorTimeline(groupID uint, modelName string, checkedAt time.Time, o
 		seen    int
 		healthy int
 	}
-	buckets := make(map[int64]*bucket)
 	bucketSeconds := int64(options.BucketMinutes * 60)
+	if bucketSeconds <= 0 || options.MaxTimeline <= 0 {
+		return []stateMonitorTimelinePoint{}, 0
+	}
+	endBucket := endAt.Unix() / bucketSeconds
+	startBucket := endBucket - int64(options.MaxTimeline) + 1
+	buckets := make(map[int64]*bucket, options.MaxTimeline)
+	for key := startBucket; key <= endBucket; key++ {
+		buckets[key] = &bucket{point: stateMonitorTimelinePoint{
+			Start:  time.Unix(key*bucketSeconds, 0).UTC(),
+			Status: "unknown",
+		}}
+	}
 	for _, check := range checks {
-		if check.CheckedAt.Before(since) {
+		key := check.CheckedAt.Unix() / bucketSeconds
+		if key < startBucket || key > endBucket {
 			continue
 		}
-		key := check.CheckedAt.Unix() / bucketSeconds
 		item := buckets[key]
-		if item == nil {
-			item = &bucket{point: stateMonitorTimelinePoint{Start: time.Unix(key*bucketSeconds, 0).UTC()}}
-			buckets[key] = item
-		}
 		item.seen++
 		if check.Status == "up" || check.Status == "degraded" {
 			item.healthy++
@@ -482,9 +488,6 @@ func stateMonitorTimeline(groupID uint, modelName string, checkedAt time.Time, o
 		total += item.seen
 	}
 	sort.Slice(keys, func(i, j int) bool { return keys[i] < keys[j] })
-	if len(keys) > options.MaxTimeline {
-		keys = keys[len(keys)-options.MaxTimeline:]
-	}
 	timeline := make([]stateMonitorTimelinePoint, 0, len(keys))
 	for _, key := range keys {
 		timeline = append(timeline, buckets[key].point)
@@ -512,6 +515,7 @@ func monitorStatusPriority(status string) int {
 func buildStateMonitorHistory(groups []model.StateMonitorGroup, options stateMonitorOptions) ([]stateMonitorGroupResponse, stateMonitorSummary) {
 	responses := make([]stateMonitorGroupResponse, 0, len(groups))
 	var summary stateMonitorSummary
+	now := time.Now()
 	for _, group := range groups {
 		response := stateMonitorGroupResponse{ID: group.ID, Name: group.Name, Models: make([]stateMonitorResult, 0, len(group.Models))}
 		for _, monitored := range group.Models {
@@ -530,8 +534,8 @@ func buildStateMonitorHistory(groups []model.StateMonitorGroup, options stateMon
 				result.StatusCode = latest.StatusCode
 				result.Error = latest.Error
 				result.CheckedAt = latest.CheckedAt
-				result.Buckets, result.Uptime = stateMonitorTimeline(group.ID, monitored.Name, latest.CheckedAt, options)
 			}
+			result.Buckets, result.Uptime = stateMonitorTimeline(group.ID, monitored.Name, now, options)
 			response.Models = append(response.Models, result)
 			summary.Total++
 			switch result.Status {

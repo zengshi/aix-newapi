@@ -36,7 +36,7 @@ function statusBarColor(status: string): string {
 
 export function StatusMonitor() {
   const [lang] = useSiteLang()
-  const [hours, setHours] = useState<number>(720)
+  const [hours, setHours] = useState<number>(6)
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState(false)
   const [historyData, setHistoryData] = useState<StateMonitorHistory | null>(null)
