@@ -88,9 +88,12 @@ export interface StateMonitorStatus {
 
 export interface StateMonitorBucket {
   start: string
+  end: string
   status: string
   latencyMs?: number | null
   checks?: number
+  failed?: number
+  slow?: number
   error?: string | null
 }
 
@@ -109,6 +112,7 @@ export interface StateMonitorHistory {
   intervalMs?: number
   hours: number
   bucketMinutes: number
+  bucketCount?: number
   groups: StateMonitorHistoryGroup[]
   summary?: StateMonitorSummary
 }
@@ -157,10 +161,14 @@ export async function fetchStateMonitorStatus(signal?: AbortSignal): Promise<Sta
 
 export async function fetchStateMonitorHistory(hours = 24, signal?: AbortSignal): Promise<StateMonitorHistory | null> {
   const res = await fetchJson<{ success?: boolean; data?: StateMonitorHistory }>(
-    `/api/state-monitor/history?hours=${encodeURIComponent(String(hours))}`,
+    `/api/state-monitor/history?hours=${encodeURIComponent(String(hours))}&buckets=72`,
     signal
   )
-  return res?.success ? (res.data ?? null) : null
+  const history = res?.success ? (res.data ?? null) : null
+  // An older backend cannot provide the requested resolution. Show the retry
+  // state during a staggered rollout instead of relabeling hourly data.
+  if (history?.enabled && (history.bucketCount !== 72 || history.bucketMinutes !== hours * 60 / 72)) return null
+  return history
 }
 
 export async function fetchCampaignCoupons(

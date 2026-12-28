@@ -19,7 +19,11 @@ import (
 
 type stateMonitorTimelinePoint struct {
 	Start      time.Time `json:"start"`
+	End        time.Time `json:"end"`
 	Status     string    `json:"status"`
+	Checks     int       `json:"checks"`
+	Failed     int       `json:"failed"`
+	Slow       int       `json:"slow"`
 	LatencyMs  int64     `json:"latencyMs"`
 	StatusCode int       `json:"statusCode,omitempty"`
 	Error      string    `json:"error,omitempty"`
@@ -130,6 +134,7 @@ type stateMonitorOptions struct {
 	BucketMinutes   int
 	MaxTimeline     int
 	RetentionHours  int
+	FixedTimeline   bool
 }
 
 var stateMonitorHistory = struct {
@@ -140,7 +145,7 @@ var stateMonitorHistory = struct {
 
 var stateMonitorRefresh = struct {
 	sync.Mutex
-	running    bool
+	running     bool
 	lastStarted time.Time
 }{}
 
@@ -445,52 +450,57 @@ func stateMonitorTimeline(groupID uint, modelName string, endAt time.Time, optio
 	stateMonitorHistory.RLock()
 	checks := append([]model.StateMonitorCheck(nil), stateMonitorHistory.checks[key]...)
 	stateMonitorHistory.RUnlock()
-	type bucket struct {
-		point   stateMonitorTimelinePoint
-		seen    int
-		healthy int
-	}
 	bucketSeconds := int64(options.BucketMinutes * 60)
 	if bucketSeconds <= 0 || options.MaxTimeline <= 0 {
 		return []stateMonitorTimelinePoint{}, 0
 	}
-	endBucket := endAt.Unix() / bucketSeconds
-	startBucket := endBucket - int64(options.MaxTimeline) + 1
-	buckets := make(map[int64]*bucket, options.MaxTimeline)
-	for key := startBucket; key <= endBucket; key++ {
-		buckets[key] = &bucket{point: stateMonitorTimelinePoint{
-			Start:  time.Unix(key*bucketSeconds, 0).UTC(),
-			Status: "unknown",
-		}}
+	step := time.Duration(bucketSeconds) * time.Second
+	windowEnd := time.Unix((endAt.Unix()/bucketSeconds+1)*bucketSeconds, 0).UTC()
+	if options.FixedTimeline {
+		windowEnd = endAt.UTC()
 	}
+	windowStart := windowEnd.Add(-time.Duration(options.MaxTimeline) * step)
+	timeline := make([]stateMonitorTimelinePoint, options.MaxTimeline)
+	for i := range timeline {
+		start := windowStart.Add(time.Duration(i) * step)
+		timeline[i] = stateMonitorTimelinePoint{Start: start, End: start.Add(step), Status: "unknown"}
+	}
+	healthy, total := 0, 0
 	for _, check := range checks {
-		key := check.CheckedAt.Unix() / bucketSeconds
-		if key < startBucket || key > endBucket {
+		if check.CheckedAt.Before(windowStart) || !check.CheckedAt.Before(windowEnd) {
 			continue
 		}
-		item := buckets[key]
-		item.seen++
+		// Unknown observations do not establish availability in the fixed grid.
+		if options.FixedTimeline && monitorStatusPriority(check.Status) == 0 {
+			continue
+		}
+		index := int(check.CheckedAt.Sub(windowStart) / step)
+		point := &timeline[index]
+		point.Checks++
+		total++
 		if check.Status == "up" || check.Status == "degraded" {
-			item.healthy++
+			healthy++
 		}
-		if item.point.Status == "" || monitorStatusPriority(check.Status) >= monitorStatusPriority(item.point.Status) {
-			item.point.Status = check.Status
-			item.point.LatencyMs = check.LatencyMs
-			item.point.StatusCode = check.StatusCode
-			item.point.Error = check.Error
+		if check.Status == "down" {
+			point.Failed++
+		}
+		if check.Status == "degraded" {
+			point.Slow++
+		}
+		if monitorStatusPriority(check.Status) >= monitorStatusPriority(point.Status) {
+			point.Status = check.Status
+			point.LatencyMs = check.LatencyMs
+			point.StatusCode = check.StatusCode
+			point.Error = check.Error
 		}
 	}
-	keys := make([]int64, 0, len(buckets))
-	healthy, total := 0, 0
-	for key, item := range buckets {
-		keys = append(keys, key)
-		healthy += item.healthy
-		total += item.seen
-	}
-	sort.Slice(keys, func(i, j int) bool { return keys[i] < keys[j] })
-	timeline := make([]stateMonitorTimelinePoint, 0, len(keys))
-	for _, key := range keys {
-		timeline = append(timeline, buckets[key].point)
+	if options.FixedTimeline {
+		for i := range timeline {
+			point := &timeline[i]
+			if point.Failed > 0 && point.Failed < point.Checks {
+				point.Status = "degraded"
+			}
+		}
 	}
 	var uptime float64
 	if total > 0 {
@@ -726,6 +736,16 @@ func GetStateMonitorHistory(c *gin.Context) {
 		maxTimeline = 1000
 	}
 	options.MaxTimeline = maxTimeline
+	// The public site opts into a fixed grid; configured timelines remain
+	// available to existing console and status API consumers.
+	if c.Query("buckets") == "72" {
+		switch hours {
+		case 6, 24, 72, 720:
+			options.BucketMinutes = hours * 60 / 72
+			options.MaxTimeline = 72
+			options.FixedTimeline = true
+		}
+	}
 	groups, err := loadStateMonitorGroups()
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"success": false, "message": err.Error()})
@@ -737,6 +757,7 @@ func GetStateMonitorHistory(c *gin.Context) {
 		"enabled": true, "title": options.Title, "icon": options.Icon,
 		"defaultLanguage": options.DefaultLanguage, "detectLanguageByIp": options.DetectByIP,
 		"intervalMs": options.Interval.Milliseconds(), "hours": hours, "bucketMinutes": options.BucketMinutes,
-		"groups": responses, "summary": summary,
+		"bucketCount": options.MaxTimeline,
+		"groups":      responses, "summary": summary,
 	}})
 }
