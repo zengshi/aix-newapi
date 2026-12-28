@@ -26,9 +26,50 @@ test('a model without history still has 72 unknown cells and one keyboard entry'
   )
   expect(html.match(/<button\b/g)).toHaveLength(72)
   expect(html.match(/aria-label="No data"/g)).toHaveLength(72)
+  expect(html.match(/bg-zinc-400\/40/g)).toHaveLength(72)
   expect(html.match(/tabindex="0"/g)).toHaveLength(1)
   expect(html).toContain('Last 24 hours')
   expect(html).toContain('Now')
+})
+
+test('only the 30-day view fills missing history in light green while retaining no-data descriptions', () => {
+  const html = renderToStaticMarkup(
+    createElement(ModelHistory, {
+      buckets: [],
+      lang: 'en',
+      rangeLabel: 'Last 30 days',
+      hours: 720,
+    })
+  )
+  expect(html.match(/<button\b/g)).toHaveLength(72)
+  expect(html.match(/bg-emerald-500\/25/g)).toHaveLength(72)
+  expect(html.match(/aria-label="No data"/g)).toHaveLength(72)
+  expect(html).not.toContain('bg-zinc-400/40')
+})
+
+test('monthly missing-history styling preserves successful, failed and slow observations', () => {
+  const buckets = ['up', 'down', 'degraded', 'unknown'].map((status) => ({
+    start: '2026-12-28T00:00:00Z',
+    end: '2026-12-28T10:00:00Z',
+    status,
+    checks: status === 'unknown' ? 0 : 1,
+    failed: status === 'down' ? 1 : 0,
+    slow: status === 'degraded' ? 1 : 0,
+  }))
+  const html = renderToStaticMarkup(
+    createElement(ModelHistory, {
+      buckets,
+      lang: 'zh',
+      rangeLabel: '近 30 天',
+      hours: 720,
+    })
+  )
+  const buttons = Array.from(html.matchAll(/<button\b[^>]*>/g), (match) => match[0])
+  expect(buttons[0]).toContain('bg-emerald-500')
+  expect(buttons[1]).toContain('bg-rose-500')
+  expect(buttons[2]).toContain('bg-amber-400')
+  expect(buttons[3]).toContain('bg-emerald-500/25')
+  expect(buttons[3]).toContain('无数据')
 })
 
 test('interval descriptions include both dates and recorded counts in either site language', () => {

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -385,7 +386,34 @@ func syncStateMonitorModels(groups []model.StateMonitorGroup) ([]model.StateMoni
 	if err := model.DB.Preload("Models", "enabled = ?", true).Where("enabled = ?", true).Order("sort_order, id").Find(&groups).Error; err != nil {
 		return nil, err
 	}
-	return groups, nil
+	return activeStateMonitorGroups(groups, abilities), nil
+}
+
+func activeStateMonitorGroups(groups []model.StateMonitorGroup, abilities []model.Ability) []model.StateMonitorGroup {
+	type groupModel struct{ group, model string }
+	active := make(map[groupModel]struct{}, len(abilities))
+	for _, ability := range abilities {
+		if ability.Enabled {
+			active[groupModel{ability.Group, ability.Model}] = struct{}{}
+		}
+	}
+	result := make([]model.StateMonitorGroup, 0, len(groups))
+	for _, group := range groups {
+		if !group.Enabled {
+			continue
+		}
+		models := make([]model.StateMonitorModel, 0, len(group.Models))
+		for _, monitored := range group.Models {
+			if _, ok := active[groupModel{group.Name, monitored.Name}]; ok && monitored.Enabled {
+				models = append(models, monitored)
+			}
+		}
+		if len(models) > 0 {
+			group.Models = models
+			result = append(result, group)
+		}
+	}
+	return result
 }
 
 func discoverStateMonitorModels(ctx context.Context, groups []model.StateMonitorGroup, options stateMonitorOptions) []model.StateMonitorGroup {
@@ -557,6 +585,12 @@ func buildStateMonitorHistory(groups []model.StateMonitorGroup, options stateMon
 				summary.Down++
 			}
 		}
+		slices.SortFunc(response.Models, func(a, b stateMonitorResult) int {
+			if order := strings.Compare(strings.ToLower(a.Name), strings.ToLower(b.Name)); order != 0 {
+				return order
+			}
+			return strings.Compare(a.Name, b.Name)
+		})
 		responses = append(responses, response)
 	}
 	return responses, summary

@@ -125,3 +125,45 @@ func TestStateMonitorTimelineAggregation(t *testing.T) {
 		})
 	}
 }
+
+func TestActiveStateMonitorGroups(t *testing.T) {
+	groups := []model.StateMonitorGroup{
+		{ID: 1, Name: "default", Enabled: true, Models: []model.StateMonitorModel{
+			{Name: "qwen3.7-max", Enabled: true},
+			{Name: "qwen3.7-plus", Enabled: true},
+			{Name: "qwen4-max", Enabled: true},
+			{Name: "opted-out", Enabled: false},
+			{Name: "other-group-only", Enabled: true},
+		}},
+		{ID: 2, Name: "retired", Enabled: true, Models: []model.StateMonitorModel{{Name: "retired-model", Enabled: true}}},
+		{ID: 3, Name: "disabled", Enabled: false, Models: []model.StateMonitorModel{{Name: "disabled-group-model", Enabled: true}}},
+	}
+	abilities := []model.Ability{
+		{Group: "default", Model: "qwen4-max", Enabled: true},
+		{Group: "default", Model: "qwen4-max", Enabled: true},
+		{Group: "default", Model: "qwen3.7-max", Enabled: false},
+		{Group: "default", Model: "opted-out", Enabled: true},
+		{Group: "other", Model: "other-group-only", Enabled: true},
+		{Group: "disabled", Model: "disabled-group-model", Enabled: true},
+	}
+	active := activeStateMonitorGroups(groups, abilities)
+	require.Len(t, active, 1)
+	assert.Equal(t, "default", active[0].Name)
+	require.Len(t, active[0].Models, 1)
+	assert.Equal(t, "qwen4-max", active[0].Models[0].Name)
+	assert.Len(t, groups[0].Models, 5, "filtering does not remove stored configuration or history")
+	assert.Empty(t, activeStateMonitorGroups(groups, nil))
+}
+
+func TestStateMonitorHistorySortsModelsAlphabetically(t *testing.T) {
+	groups := []model.StateMonitorGroup{{ID: 999, Name: "default", Models: []model.StateMonitorModel{
+		{Name: "qwen4-max"}, {Name: "GLM-5.4"}, {Name: "deepseek-v4-pro"}, {Name: "kimi-k3.2-flash"},
+	}}}
+	response, summary := buildStateMonitorHistory(groups, stateMonitorOptions{BucketMinutes: 20, MaxTimeline: 72, FixedTimeline: true})
+	require.Len(t, response, 1)
+	require.Len(t, response[0].Models, 4)
+	assert.Equal(t, 4, summary.Total)
+	assert.Equal(t, []string{"deepseek-v4-pro", "GLM-5.4", "kimi-k3.2-flash", "qwen4-max"}, []string{
+		response[0].Models[0].Name, response[0].Models[1].Name, response[0].Models[2].Name, response[0].Models[3].Name,
+	})
+}
