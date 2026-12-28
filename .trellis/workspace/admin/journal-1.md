@@ -38,3 +38,36 @@
 ### Status
 
 [OK] **Completed**
+
+
+## Session 2: Filter retired status models and sort names
+<!-- trellis-session: v=2 fp=0153756d930901d6 -->
+
+**Date**: 2026-12-28
+**Task**: Filter retired status models and sort names
+**Branch**: `main`
+
+### Summary
+
+Deployed model status follow-up: filter persisted monitor entries by active abilities in the same group, sort public model names A-Z, and render monthly no-data cells in light green while preserving counts and descriptions.
+
+### Main Changes
+
+- Reuse the loaded abilities in memory without changing database queries or stored configuration/history; hide qwen3.7-max and qwen3.7-plus.
+- Deployed image aix-newapi:aixrelay-status-models-dd480b1a2 and built Astro site; retained rollback container and verified backup at /var/backups/aixrelay/status-grid-20261228T085022Z.
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `dd480b1a2` | fix(status): hide retired models and sort model history |
+
+### Testing
+
+- [OK] Focused Go monitor tests, 8 Bun UI/API tests, Astro and TypeScript checks, oxlint, git diff --check and production site/image builds passed.
+- [OK] Fixture browser checks passed for monthly styling, language switch, keyboard navigation, stale requests, error/retry and mobile layouts.
+- [OK] Live API and Chromium verified 21 active alphabetically ordered models, absent retired Qwens, 72 cells in all four ranges, monthly light-green no-data cells, unchanged success-rate aggregation and legacy hourly grid, 375px/320px layouts, no browser exceptions, matching published HTML and healthy public routes.
+
+### Status
+
+[OK] **Completed**
