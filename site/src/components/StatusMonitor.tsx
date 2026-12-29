@@ -45,7 +45,7 @@ function statusBarColor(status: string, greenMissingHistory = false): string {
     case 'down':
       return 'bg-rose-500'
     default:
-      return greenMissingHistory ? 'bg-emerald-500/25 dark:bg-emerald-500/30' : 'bg-zinc-400/40 dark:bg-zinc-700'
+      return greenMissingHistory ? 'bg-emerald-500' : 'bg-zinc-400/40 dark:bg-zinc-700'
   }
 }
 
@@ -197,7 +197,7 @@ export function StatusMonitor() {
             ['unknown', pickText(lang, '无数据', 'No data')],
           ].map(([status, label]) => (
             <span key={status} className="inline-flex items-center gap-1.5">
-              <span aria-hidden="true" className={`size-2 rounded-sm ${statusBarColor(status, hours === 720)}`} />
+              <span aria-hidden="true" className={`size-2 rounded-sm ${statusBarColor(status, true)}`} />
               {label}
             </span>
           ))}
@@ -304,7 +304,7 @@ export function StatusMonitor() {
                         </div>
                       </div>
 
-                      <ModelHistory key={hours} buckets={buckets} lang={lang} rangeLabel={rangeLabel} hours={hours} />
+                      <ModelHistory key={hours} buckets={buckets} lang={lang} rangeLabel={rangeLabel} />
                     </div>
                   )
                 })}
@@ -317,12 +317,7 @@ export function StatusMonitor() {
   )
 }
 
-export function ModelHistory(props: {
-  buckets: StateMonitorBucket[]
-  lang: SiteLang
-  rangeLabel: string
-  hours?: number
-}) {
+export function ModelHistory(props: { buckets: StateMonitorBucket[]; lang: SiteLang; rangeLabel: string }) {
   const [selected, setSelected] = useState(historyCellCount - 1)
   const formatter = new Intl.DateTimeFormat(undefined, {
     year: 'numeric',
@@ -377,7 +372,7 @@ export function ModelHistory(props: {
               const target = event.currentTarget.parentElement?.children[next]
               if (target instanceof HTMLButtonElement) target.focus()
             }}
-            className={`min-w-0 rounded-[2px] transition-opacity hover:opacity-100 focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fg)] ${selected === index ? 'opacity-100 ring-1 ring-[var(--fg)]' : 'opacity-85'} ${statusBarColor(props.buckets[index]?.status ?? 'unknown', props.hours === 720)}`}
+            className={`min-w-0 rounded-[2px] transition-opacity hover:opacity-100 focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fg)] ${selected === index ? 'opacity-100 ring-1 ring-[var(--fg)]' : 'opacity-85'} ${statusBarColor(props.buckets[index]?.status ?? 'unknown', true)}`}
           />
         ))}
       </div>

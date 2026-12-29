@@ -39,7 +39,7 @@ The public Astro site and Go history controller share a fixed-cell history contr
 
 The fixed grid contains 72 contiguous `[start,end)` cells over the exact rolling range, with durations of 5, 20, 60 or 600 minutes. Every model shares one request timestamp. Response metadata includes `hours`, `bucketMinutes` and `bucketCount`; cells include `start`, `end`, `status`, `checks`, `failed` and `slow`. Unknown observations do not count as successful or failed checks. Any slow or mixed successful/failed observations produce `degraded`; all failed checks produce `down`; missing checks produce `unknown`. Current model status remains the latest observation. The success rate weights recorded checks, not cells or elapsed time.
 
-Persisted monitor groups/models must be enabled and match an enabled ability in the same group before public display or probing. Filter the already loaded abilities in memory, retaining stored configuration and history so models can return. Each group's history response sorts model names A–Z, ignoring case with a case-sensitive tie-break. In the site's 30-day view only, unknown cells and their legend marker use light green; they retain their no-data descriptions and zero counts. Shorter ranges retain gray gaps, and current status colors are unchanged.
+Persisted monitor groups/models must be enabled and match an enabled ability in the same group before public display or probing. Filter the already loaded abilities in memory, retaining stored configuration and history so models can return. Each group's history response sorts model names A–Z, ignoring case with a case-sensitive tie-break. In every site history range, unknown cells and their legend marker use solid green; they retain their no-data descriptions and zero counts. Current status colors are unchanged.
 
 ### 4. Validation & Error Matrix
 
@@ -51,11 +51,11 @@ Persisted monitor groups/models must be enabled and match an enabled ability in 
 
 ### 5. Good / Base / Bad Cases
 
-Good: 6h yields 72 five-minute cells, including gray gaps. Base: a legacy history request still uses configured bucket minutes. Bad: filling fine-grained cells by repeating hourly results invents observations.
+Good: 6h yields 72 five-minute cells, including green no-data cells with zero counts. Base: a legacy history request still uses configured bucket minutes. Bad: filling fine-grained cells by repeating hourly results invents observations.
 
 ### 6. Tests Required
 
-`controller/state_monitor_test.go` covers all four durations, half-open boundaries, shared model boundaries, absent history, mixed failures, slow responses, legacy status behavior, active model membership and alphabetical ordering. `site/src/components/__tests__/status-monitor.test.mjs` covers the default range, cell count, bilingual interval details, monthly light-green no-data cells, API query and rollout/disabled states. Verify range changes, keyboard selection and all 72 columns at mobile widths in a browser.
+`controller/state_monitor_test.go` covers all four durations, half-open boundaries, shared model boundaries, absent history, mixed failures, slow responses, legacy status behavior, active model membership and alphabetical ordering. `site/src/components/__tests__/status-monitor.test.mjs` covers the default range, cell count, bilingual interval details, green no-data cells, API query and rollout/disabled states. Verify range changes, keyboard selection and all 72 columns at mobile widths in a browser.
 
 ### 7. Wrong vs Correct
 
