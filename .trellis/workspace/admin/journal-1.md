@@ -101,3 +101,51 @@ Changed all 6h/24h/72h/30d history gaps and the no-data legend to solid green, r
 ### Status
 
 [OK] **Completed**
+
+
+## Session 4: Migrate Bifrost provider routing and TTFT fallback
+<!-- trellis-session: v=2 fp=782099775f79d5e3 -->
+
+**Date**: 2026-12-29
+**Task**: Migrate Bifrost provider routing and TTFT fallback
+**Branch**: `main`
+
+### Summary
+
+Deployed direct-provider model fallback for 21 models, preserved disabled Special Offer and aliases, verified 5s/10s switching and reversible three-database migration.
+
+### Main Changes
+
+Migrated the currently exposed Bifrost routing behavior into new-api model fallback and deployed it to production.
+
+- Added per-target `ttft_timeout_ms` (0–600000 ms), shared HTTP SSE startup buffering, per-attempt cancellation, role/Responses metadata handling, embedded startup error detection, bounded buffering, read-idle protection and replay without modifying bytes. Successful output disarms the startup deadline. Existing non-stream requests/no-plan requests keep their request path.
+- Extended the existing request-policy editor with the timeout input and all seven translations. Existing shared Input/Label components cover the capability; no duplicate generic component was introduced. Recorded the executable contract in the backend quality spec. Excluded local operator/test tooling from Docker context.
+- Imported all 14 configured providers as 16 channels (including separate disabled Special Offer entries), expanded current routing into 23 concrete-model rules: 21 enabled default rules and 2 disabled Special Offer rules. Imported unreferenced deep-off and minimax-off providers disabled. Kept source model aliases and ordered provider chains. Retry budgets are zero; cooldown is zero because the current breaker keys on model/group and would otherwise suppress same-model backups together.
+- Disabled the seven old enabled Bifrost-backed channels, retaining their records/history. Bifrost remains running and unchanged. Special Offer remains disabled. Current traffic uses direct provider URLs. Request headers wait at most 300 seconds and stream read-idle is 120 seconds. This migrates routing/TTFT for the currently exposed models; Bifrost semantic caching, connection-pool tuning and all provider transport behavior are not claimed to be identical. Newly exposed model names require corresponding concrete fallback rules.
+
+Validation:
+
+- `GOMAXPROCS=2 go test -p 2 ./relay/channel ./service ./setting/operation_setting ./middleware ./controller`: passed, including fake-time startup/cancellation/read-idle tests.
+- `bun run typecheck`: passed. `bun run test src/features/system-settings/request-policies/__tests__`: 4 files / 58 tests passed.
+- All seven locales retain existing values and add exactly three translation keys. Changed frontend files pass formatting. Repository-wide lint still fails on existing issues; comparison of affected files against HEAD shows the same five pre-existing findings and no new findings. Optional race execution is unavailable because the machine has no C compiler.
+- Isolated real gateway tested ten cases: primary success, HTTP 503 fallback, HTTP-200 startup SSE error, three-provider ordering, alias masking, 5s TTFT (5.01s), 10s TTFT (10.01s), generation beyond TTFT (6.01s), no fallback after output, and client cancellation. Explicit downstream ping setting was enabled during these tests. Consume logs retain the originally requested `gpt-4o` for aliased requests.
+- Playwright checked the authenticated editor at desktop/mobile widths: timeout value preserved, no horizontal overflow, no page errors. Screenshots remain under ignored `.local-tests/`.
+- Operational GORM transaction was exercised against actual SQLite 3.50.4 (modernc v1.40.1), MySQL 8.4.13 and PostgreSQL 16.14. `sudo python3 .local-tests/run-bifrost-migration.py matrix` ran dry-run/rollback, committed apply, and rollback for each engine, then re-read original channel statuses, credentials, model lists, ability enabled flags and fallback options to verify restoration. No production schema/database-driver changes were made. Production dry-run passed before switch.
+- Built linux/amd64 with existing `aixrelay-build-cache` builder and normal caches. Deployed `aix-newapi:bifrost-fallback-20261229`. API readiness, public API, 72-cell monitor history and current 21-model set passed. Real GLM request returned 200 via cn-1; real DeepSeek request returned 200 after fallback to cn-2. Logs confirm direct migrated channel IDs and requested model identity.
+
+Rollback/data:
+
+- Protected backup directory: `/var/backups/aixrelay/bifrost-migration-20261229T063857Z/`. Both full database archives (`new-api.dump`, `bifrost.dump`) were verified with `pg_restore --list`. Includes original container inspections, source config, original channels/options, redacted plan, applied IDs, release manifest and live verification. Credentials remain in root-only files and were not committed.
+- New channel IDs: 54–69. Prior container: `new-api-rollback-bifrost-migration-20261229T063857Z` (stopped). The reversible operator script restores original options/channel abilities and disables imported channels; the deployment wrapper automatically restores the prior container and routes on deployment failure.
+- Existing unrelated Trellis task `09-18-merge-monitoring` was left in progress.
+
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `7e02b1879` | feat(fallback): support first-token deadlines for provider migration |
+
+### Status
+
+[OK] **Completed**
