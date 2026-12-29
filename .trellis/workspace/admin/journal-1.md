@@ -71,3 +71,33 @@ Deployed model status follow-up: filter persisted monitor entries by active abil
 ### Status
 
 [OK] **Completed**
+
+
+## Session 3: Fill no-data status cells green in every range
+<!-- trellis-session: v=2 fp=7ad9ac4555661e76 -->
+
+**Date**: 2026-12-29
+**Task**: Fill no-data status cells green in every range
+**Branch**: `main`
+
+### Summary
+
+Changed all 6h/24h/72h/30d history gaps and the no-data legend to solid green, retaining no-data descriptions and actual check statistics; removed the monthly styling condition.
+
+### Main Changes
+
+- Built and published only Astro static files, with backup at /var/backups/aixrelay/status-green-20261229T061924Z.
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `6c3bab67f` | fix(status): fill all no-data history cells green |
+
+### Testing
+
+- [OK] 7 Bun tests, Astro/TypeScript checks, oxlint and production build passed; browser checks verified all ranges, no-data green fill, 72 cells, mobile widths, keyboard and language switching. Live public HTML matches the build.
+
+### Status
+
+[OK] **Completed**
