@@ -45,7 +45,14 @@ describe('model-fallback-form', () => {
     rule.name = 'opus-backup'
     rule.match_models = ['claude-opus-4-6', 'claude-opus-*']
     rule.targets = [
-      { model: 'claude-sonnet-4-6', group: 'vip', channel_ids: [1, 2], retry_budget: 1, condition: '' },
+      {
+        model: 'claude-sonnet-4-6',
+        group: 'vip',
+        channel_ids: [1, 2],
+        retry_budget: 1,
+        ttft_timeout_ms: 5000,
+        condition: '',
+      },
       { model: 'gemini-2.5-pro', condition: 'context_length' },
     ]
     const options = serializeModelFallbackOptions({
@@ -63,6 +70,7 @@ describe('model-fallback-form', () => {
     expect(reparsed.rules).toHaveLength(1)
     expect(reparsed.rules[0].name).toBe('opus-backup')
     expect(reparsed.rules[0].targets).toHaveLength(2)
+    expect(reparsed.rules[0].targets[0].ttft_timeout_ms).toBe(5000)
     expect(validateModelFallbackState(reparsed, identityT)).toBeNull()
   })
 
@@ -79,6 +87,13 @@ describe('model-fallback-form', () => {
     expect(
       validateModelFallbackState({ ...base, rules: [badRule] }, identityT)
     ).toBe('Every fallback target must specify a model name')
+
+    for (const timeout of [-1, 600001, 1.5]) {
+      badRule.targets = [{ model: 'gpt-5', ttft_timeout_ms: timeout }]
+      expect(
+        validateModelFallbackState({ ...base, rules: [badRule] }, identityT)
+      ).toBe('First-token timeout must be between 0 and 600000 ms')
+    }
 
     expect(parseCsvList(' a, b , ,c ')).toEqual(['a', 'b', 'c'])
     expect(parseChannelIdCsv('1, 0, -2, abc, 5')).toEqual([1, 5])

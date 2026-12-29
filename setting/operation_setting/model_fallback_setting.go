@@ -26,6 +26,9 @@ type ModelFallbackTarget struct {
 	Group       string `json:"group,omitempty"`
 	ChannelIDs  []int  `json:"channel_ids,omitempty"`
 	RetryBudget *int   `json:"retry_budget,omitempty"`
+	// TTFTTimeoutMs bounds stream startup, including waiting for response headers.
+	// Zero preserves the channel's normal timeout behavior.
+	TTFTTimeoutMs int `json:"ttft_timeout_ms,omitempty"`
 	// Condition restricts when this fallback target may be entered:
 	// "" (any trigger), "context_length", "rate_limit", "timeout", "no_channel".
 	Condition string `json:"condition,omitempty"`
@@ -153,6 +156,9 @@ func ValidateModelFallbackSetting(setting *ModelFallbackSetting) error {
 			}
 			if target.RetryBudget != nil && *target.RetryBudget < 0 {
 				return fmt.Errorf("fallback rule %q: target #%d retry_budget must be non-negative", name, j+1)
+			}
+			if target.TTFTTimeoutMs < 0 || target.TTFTTimeoutMs > 600000 {
+				return fmt.Errorf("fallback rule %q: target #%d ttft_timeout_ms must be between 0 and 600000", name, j+1)
 			}
 			for _, id := range target.ChannelIDs {
 				if id <= 0 {

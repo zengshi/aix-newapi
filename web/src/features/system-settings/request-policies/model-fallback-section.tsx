@@ -109,7 +109,9 @@ function ModelFallbackEditor(props: { config: PolicyConfig }) {
 
   useEffect(() => {
     setState(initialState)
-    setRawJson(JSON.stringify(cleanRulesForPayload(initialState.rules), null, 2))
+    setRawJson(
+      JSON.stringify(cleanRulesForPayload(initialState.rules), null, 2)
+    )
   }, [initialState])
 
   const updateRule = (
@@ -184,7 +186,9 @@ function ModelFallbackEditor(props: { config: PolicyConfig }) {
 
   const handleReset = () => {
     setState(initialState)
-    setRawJson(JSON.stringify(cleanRulesForPayload(initialState.rules), null, 2))
+    setRawJson(
+      JSON.stringify(cleanRulesForPayload(initialState.rules), null, 2)
+    )
     setJsonMode(false)
   }
 
@@ -540,7 +544,7 @@ function ModelFallbackEditor(props: { config: PolicyConfig }) {
 
                   <div className='space-y-2.5'>
                     <div className='flex items-center justify-between'>
-                      <Label className='text-xs font-semibold uppercase tracking-wide'>
+                      <Label className='text-xs font-semibold tracking-wide uppercase'>
                         {t('Ordered fallback targets')}
                       </Label>
                       <Button
@@ -550,7 +554,10 @@ function ModelFallbackEditor(props: { config: PolicyConfig }) {
                         onClick={() =>
                           updateRule(ruleIndex, (r) => ({
                             ...r,
-                            targets: [...r.targets, createEmptyFallbackTarget()],
+                            targets: [
+                              ...r.targets,
+                              createEmptyFallbackTarget(),
+                            ],
                           }))
                         }
                       >
@@ -563,7 +570,7 @@ function ModelFallbackEditor(props: { config: PolicyConfig }) {
                       {rule.targets.map((target, targetIndex) => (
                         <div
                           key={targetIndex}
-                          className='bg-background border-border grid items-end gap-2 rounded-lg border p-3 md:grid-cols-12'
+                          className='bg-background border-border grid items-start gap-2 rounded-lg border p-3 md:grid-cols-6 xl:grid-cols-12'
                         >
                           <div className='space-y-1 md:col-span-3'>
                             <Label className='text-xs'>
@@ -601,7 +608,9 @@ function ModelFallbackEditor(props: { config: PolicyConfig }) {
                               value={(target.channel_ids ?? []).join(',')}
                               onChange={(e) =>
                                 updateTarget(ruleIndex, targetIndex, {
-                                  channel_ids: parseChannelIdCsv(e.target.value),
+                                  channel_ids: parseChannelIdCsv(
+                                    e.target.value
+                                  ),
                                 })
                               }
                               placeholder='1,2'
@@ -649,7 +658,30 @@ function ModelFallbackEditor(props: { config: PolicyConfig }) {
                               </option>
                             </select>
                           </div>
-                          <div className='flex items-center justify-end gap-1 md:col-span-2'>
+                          <div className='space-y-1 md:col-span-2'>
+                            <Label className='text-xs'>
+                              {t('First-token timeout (ms)')}
+                            </Label>
+                            <Input
+                              type='number'
+                              min={0}
+                              max={600000}
+                              step={1}
+                              aria-label={t('First-token timeout (ms)')}
+                              value={target.ttft_timeout_ms ?? 0}
+                              onChange={(e) =>
+                                updateTarget(ruleIndex, targetIndex, {
+                                  ttft_timeout_ms: Number(e.target.value) || 0,
+                                })
+                              }
+                            />
+                            <p className='text-muted-foreground text-xs'>
+                              {t(
+                                'Streaming only; 0 disables the startup timeout'
+                              )}
+                            </p>
+                          </div>
+                          <div className='flex items-center justify-end gap-1 md:col-span-6 xl:col-span-12'>
                             <Button
                               type='button'
                               variant='ghost'

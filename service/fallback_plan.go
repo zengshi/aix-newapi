@@ -20,13 +20,14 @@ import (
 )
 
 type ResolvedFallbackTarget struct {
-	Index       int
-	Model       string
-	Group       string
-	ChannelIDs  []int
-	RetryBudget int
-	Condition   string
-	IsPrimary   bool
+	Index         int
+	Model         string
+	Group         string
+	ChannelIDs    []int
+	RetryBudget   int
+	TTFTTimeoutMs int
+	Condition     string
+	IsPrimary     bool
 }
 
 type FallbackTargetRecord struct {
@@ -140,12 +141,13 @@ func BuildModelFallbackPlanFromSetting(
 	startIdx := 0
 	if firstMatchesPrimary {
 		targets = append(targets, ResolvedFallbackTarget{
-			Index:       0,
-			Model:       requestedModel,
-			Group:       strings.TrimSpace(first.Group),
-			ChannelIDs:  slices.Clone(first.ChannelIDs),
-			RetryBudget: resolveTargetRetryBudget(first.RetryBudget, common.RetryTimes),
-			IsPrimary:   true,
+			Index:         0,
+			Model:         requestedModel,
+			Group:         strings.TrimSpace(first.Group),
+			ChannelIDs:    slices.Clone(first.ChannelIDs),
+			RetryBudget:   resolveTargetRetryBudget(first.RetryBudget, common.RetryTimes),
+			TTFTTimeoutMs: first.TTFTTimeoutMs,
+			IsPrimary:     true,
 		})
 		startIdx = 1
 	} else {
@@ -171,13 +173,14 @@ func BuildModelFallbackPlanFromSetting(
 			continue
 		}
 		targets = append(targets, ResolvedFallbackTarget{
-			Index:       len(targets),
-			Model:       targetModel,
-			Group:       targetGroup,
-			ChannelIDs:  slices.Clone(t.ChannelIDs),
-			RetryBudget: resolveTargetRetryBudget(t.RetryBudget, defaultFallbackRetry),
-			Condition:   targetCond,
-			IsPrimary:   false,
+			Index:         len(targets),
+			Model:         targetModel,
+			Group:         targetGroup,
+			ChannelIDs:    slices.Clone(t.ChannelIDs),
+			RetryBudget:   resolveTargetRetryBudget(t.RetryBudget, defaultFallbackRetry),
+			TTFTTimeoutMs: t.TTFTTimeoutMs,
+			Condition:     targetCond,
+			IsPrimary:     false,
 		})
 	}
 

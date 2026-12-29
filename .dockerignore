@@ -3,6 +3,7 @@
 .agents
 .codex
 .trellis
+.local-tests
 *.md
 .vscode
 .gitignore

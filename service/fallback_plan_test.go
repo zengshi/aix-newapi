@@ -110,8 +110,8 @@ func TestBuildModelFallbackPlanFromSetting(t *testing.T) {
 					ContextLengthExceeded: true,
 				},
 				Targets: []operation_setting.ModelFallbackTarget{
-					{Model: "claude-opus-4-6", RetryBudget: &zero},
-					{Model: "claude-opus-4-6", Group: "backup-pool", ChannelIDs: []int{9}, RetryBudget: &two},
+					{Model: "claude-opus-4-6", RetryBudget: &zero, TTFTTimeoutMs: 5000},
+					{Model: "claude-opus-4-6", Group: "backup-pool", ChannelIDs: []int{9}, RetryBudget: &two, TTFTTimeoutMs: 10000},
 					{Model: "claude-sonnet-4-6"},
 					{Model: "gemini-2.5-pro", Condition: "context_length"},
 				},
@@ -128,6 +128,9 @@ func TestBuildModelFallbackPlanFromSetting(t *testing.T) {
 	require.Len(t, plan.Targets, 4)
 	assert.True(t, plan.Targets[0].IsPrimary)
 	assert.Equal(t, 0, plan.Targets[0].RetryBudget)
+	assert.Equal(t, 5000, plan.Targets[0].TTFTTimeoutMs)
+	assert.Equal(t, 10000, plan.Targets[1].TTFTTimeoutMs)
+	assert.Zero(t, plan.Targets[2].TTFTTimeoutMs)
 	assert.Equal(t, "backup-pool", plan.Targets[1].Group)
 	assert.Equal(t, []int{9}, plan.Targets[1].ChannelIDs)
 	assert.Equal(t, 2, plan.Targets[1].RetryBudget)

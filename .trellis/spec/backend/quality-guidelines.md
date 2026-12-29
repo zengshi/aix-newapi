@@ -60,3 +60,39 @@ Good: 6h yields 72 five-minute cells, including green no-data cells with zero co
 ### 7. Wrong vs Correct
 
 Wrong: take the last 72 hourly buckets and label them as 6h. Correct: aggregate original cached checks into 72 five-minute intervals at the controller, and request the fixed grid explicitly from the site.
+
+## Model fallback stream startup
+
+### 1. Scope / Trigger
+
+Fallback targets can bound streaming startup independently of generation time. The deadline is enforced by the shared outbound HTTP request path before a successful SSE response reaches an adaptor.
+
+### 2. Signatures
+
+`ModelFallbackTarget.ttft_timeout_ms` is an optional integer persisted inside `model_fallback_setting.rules`. It flows through `ResolvedFallbackTarget.TTFTTimeoutMs` to `relay/channel/doFallbackStreamRequest` and the request-policy form.
+
+### 3. Contracts
+
+Values are 0–600000 milliseconds; absent/zero disables the explicit startup deadline. The deadline includes response headers and waits past comments, empty assistant-role deltas and Responses startup metadata. Text, reasoning, tool calls, usage and finish events release the buffered bytes unchanged and stop the timer. SSE multiline data is joined for classification. Buffering is limited to 4 MiB and retains the configured stream read-idle timeout. Only the current upstream context is canceled; the client context remains usable by the next target. Suppress downstream keepalive until startup completes. Non-streaming requests and requests without a fallback plan retain their existing request path.
+
+### 4. Validation & Error Matrix
+
+- Negative or >600000: reject the policy; the frontend also rejects fractional values.
+- Header/startup deadline or read-idle timeout: return an error wrapping `context.DeadlineExceeded` without committing client output.
+- HTTP-200 SSE error before output, startup EOF without output, or excessive preamble: fail the current attempt so configured fallback triggers can run.
+- Client cancellation: preserve cancellation and stop fallback.
+- Output already committed: preserve existing no-fallback behavior.
+
+### 5. Good / Base / Bad Cases
+
+Good: a primary sends only an empty assistant role, times out after 5000 ms, then a pinned backup succeeds. Base: zero omits the TTFT deadline while ordinary transport/read-idle limits remain. Bad: canceling the parent request prevents all backups from running.
+
+### 6. Tests Required
+
+`relay/channel/api_request_test.go` covers header/body/comment/role/Responses timeouts, zero-TTFT read-idle expiry, startup errors and multiline errors, cancellation, output kinds, exact byte replay and generation beyond the startup deadline. Use fake time for unit tests. Extend existing fallback-plan and setting/form tests to verify target-specific values survive resolution and serialization. Gateway integration must cover ordered HTTP/error-stream fallback, real 5s/10s deadlines, alias masking, client cancellation and no switching after output.
+
+### 7. Wrong vs Correct
+
+Wrong: count HTTP headers or an empty assistant role as the first token, or write keepalive bytes before choosing a usable provider. Correct: hold startup until output or a startup error is known, then replay the original bytes.
+
+For same-model provider chains, pin channel IDs and use zero cooldown: the current target breaker is keyed by model and group, so positive cooldown can suppress every provider together. Concrete-model migrations must add matching rules when additional models are exposed. Preserve disabled groups and provider-local aliases; importing an unreferenced provider does not enable it in a live chain.

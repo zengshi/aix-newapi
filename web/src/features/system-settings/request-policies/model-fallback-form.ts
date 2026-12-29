@@ -39,6 +39,7 @@ export interface ModelFallbackTarget {
   group?: string
   channel_ids?: number[]
   retry_budget?: number
+  ttft_timeout_ms?: number
   condition?: ModelFallbackCondition
 }
 
@@ -95,31 +96,48 @@ export function createEmptyFallbackRule(index: number): ModelFallbackRule {
   }
 }
 
-function normalizeTarget(raw: Partial<ModelFallbackTarget>): ModelFallbackTarget {
+function normalizeTarget(
+  raw: Partial<ModelFallbackTarget>
+): ModelFallbackTarget {
   return {
     model: typeof raw.model === 'string' ? raw.model : '',
     group: typeof raw.group === 'string' ? raw.group : '',
     channel_ids: Array.isArray(raw.channel_ids)
-      ? raw.channel_ids.filter((id): id is number => typeof id === 'number' && id > 0)
+      ? raw.channel_ids.filter(
+          (id): id is number => typeof id === 'number' && id > 0
+        )
       : [],
     retry_budget:
       typeof raw.retry_budget === 'number' && Number.isFinite(raw.retry_budget)
         ? raw.retry_budget
         : undefined,
+    ttft_timeout_ms:
+      typeof raw.ttft_timeout_ms === 'number' &&
+      Number.isFinite(raw.ttft_timeout_ms)
+        ? raw.ttft_timeout_ms
+        : undefined,
     condition: (raw.condition ?? '') as ModelFallbackCondition,
   }
 }
 
-function normalizeRule(raw: Partial<ModelFallbackRule>, index: number): ModelFallbackRule {
+function normalizeRule(
+  raw: Partial<ModelFallbackRule>,
+  index: number
+): ModelFallbackRule {
   const trigger = raw.trigger ?? ({} as Partial<ModelFallbackTrigger>)
   return {
-    name: typeof raw.name === 'string' ? raw.name : `fallback-rule-${index + 1}`,
+    name:
+      typeof raw.name === 'string' ? raw.name : `fallback-rule-${index + 1}`,
     enabled: raw.enabled !== false,
     match_models: Array.isArray(raw.match_models)
-      ? raw.match_models.filter((item): item is string => typeof item === 'string')
+      ? raw.match_models.filter(
+          (item): item is string => typeof item === 'string'
+        )
       : [],
     match_groups: Array.isArray(raw.match_groups)
-      ? raw.match_groups.filter((item): item is string => typeof item === 'string')
+      ? raw.match_groups.filter(
+          (item): item is string => typeof item === 'string'
+        )
       : [],
     priority:
       typeof raw.priority === 'number' && Number.isFinite(raw.priority)
@@ -130,17 +148,20 @@ function normalizeRule(raw: Partial<ModelFallbackRule>, index: number): ModelFal
         ? raw.mask_response_model
         : undefined,
     cooldown_seconds:
-      typeof raw.cooldown_seconds === 'number' && Number.isFinite(raw.cooldown_seconds)
+      typeof raw.cooldown_seconds === 'number' &&
+      Number.isFinite(raw.cooldown_seconds)
         ? raw.cooldown_seconds
         : 0,
     failure_threshold:
-      typeof raw.failure_threshold === 'number' && Number.isFinite(raw.failure_threshold)
+      typeof raw.failure_threshold === 'number' &&
+      Number.isFinite(raw.failure_threshold)
         ? raw.failure_threshold
         : 0,
     trigger: {
       no_channel: trigger.no_channel !== false,
       status_codes:
-        typeof trigger.status_codes === 'string' && trigger.status_codes.trim() !== ''
+        typeof trigger.status_codes === 'string' &&
+        trigger.status_codes.trim() !== ''
           ? trigger.status_codes
           : DEFAULT_FALLBACK_STATUS_CODES,
       timeout: trigger.timeout !== false,
@@ -158,7 +179,9 @@ export function parseModelFallbackOptions(
 ): ModelFallbackFormState {
   let parsedRules: ModelFallbackRule[] = []
   try {
-    const raw = JSON.parse(options['model_fallback_setting.rules'] || '[]') as unknown
+    const raw = JSON.parse(
+      options['model_fallback_setting.rules'] || '[]'
+    ) as unknown
     if (Array.isArray(raw)) {
       parsedRules = raw.map((item, idx) =>
         normalizeRule(
@@ -173,8 +196,12 @@ export function parseModelFallbackOptions(
     parsedRules = []
   }
 
-  const cooldown = Number(options['model_fallback_setting.default_cooldown_seconds'])
-  const threshold = Number(options['model_fallback_setting.default_failure_threshold'])
+  const cooldown = Number(
+    options['model_fallback_setting.default_cooldown_seconds']
+  )
+  const threshold = Number(
+    options['model_fallback_setting.default_failure_threshold']
+  )
 
   return {
     enabled: options['model_fallback_setting.enabled'] === 'true',
@@ -195,7 +222,8 @@ export function cleanRulesForPayload(
     name: rule.name.trim(),
     enabled: rule.enabled,
     match_models: rule.match_models.map((m) => m.trim()).filter(Boolean),
-    ...(rule.match_groups && rule.match_groups.filter((g) => g.trim()).length > 0
+    ...(rule.match_groups &&
+    rule.match_groups.filter((g) => g.trim()).length > 0
       ? { match_groups: rule.match_groups.map((g) => g.trim()).filter(Boolean) }
       : {}),
     priority: Number.isFinite(rule.priority) ? Math.trunc(rule.priority) : 0,
@@ -210,7 +238,8 @@ export function cleanRulesForPayload(
       : {}),
     trigger: {
       no_channel: rule.trigger.no_channel,
-      status_codes: rule.trigger.status_codes.trim() || DEFAULT_FALLBACK_STATUS_CODES,
+      status_codes:
+        rule.trigger.status_codes.trim() || DEFAULT_FALLBACK_STATUS_CODES,
       timeout: rule.trigger.timeout,
       context_length_exceeded: rule.trigger.context_length_exceeded,
     },
@@ -220,8 +249,13 @@ export function cleanRulesForPayload(
       ...(target.channel_ids && target.channel_ids.length > 0
         ? { channel_ids: target.channel_ids }
         : {}),
-      ...(typeof target.retry_budget === 'number' && Number.isFinite(target.retry_budget)
+      ...(typeof target.retry_budget === 'number' &&
+      Number.isFinite(target.retry_budget)
         ? { retry_budget: Math.max(0, Math.trunc(target.retry_budget)) }
+        : {}),
+      ...(typeof target.ttft_timeout_ms === 'number' &&
+      Number.isFinite(target.ttft_timeout_ms)
+        ? { ttft_timeout_ms: Math.trunc(target.ttft_timeout_ms) }
         : {}),
       ...(target.condition ? { condition: target.condition } : {}),
     })),
@@ -242,7 +276,9 @@ export function serializeModelFallbackOptions(
     'model_fallback_setting.default_failure_threshold': String(
       Math.max(0, Math.trunc(state.default_failure_threshold || 0))
     ),
-    'model_fallback_setting.rules': JSON.stringify(cleanRulesForPayload(state.rules)),
+    'model_fallback_setting.rules': JSON.stringify(
+      cleanRulesForPayload(state.rules)
+    ),
   }
 }
 
@@ -276,6 +312,14 @@ export function validateModelFallbackState(
     for (const target of rule.targets) {
       if (!target.model.trim()) {
         return t('Every fallback target must specify a model name')
+      }
+      if (
+        target.ttft_timeout_ms !== undefined &&
+        (!Number.isInteger(target.ttft_timeout_ms) ||
+          target.ttft_timeout_ms < 0 ||
+          target.ttft_timeout_ms > 600000)
+      ) {
+        return t('First-token timeout must be between 0 and 600000 ms')
       }
     }
   }

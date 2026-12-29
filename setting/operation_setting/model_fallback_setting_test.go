@@ -67,6 +67,18 @@ func TestValidateModelFallbackSetting(t *testing.T) {
 		setting *ModelFallbackSetting
 	}{
 		{
+			name: "negative first-token timeout",
+			setting: &ModelFallbackSetting{
+				Rules: []ModelFallbackRule{{Name: "r1", MatchModels: []string{"a"}, Targets: []ModelFallbackTarget{{Model: "b", TTFTTimeoutMs: -1}}}},
+			},
+		},
+		{
+			name: "excessive first-token timeout",
+			setting: &ModelFallbackSetting{
+				Rules: []ModelFallbackRule{{Name: "r1", MatchModels: []string{"a"}, Targets: []ModelFallbackTarget{{Model: "b", TTFTTimeoutMs: 600001}}}},
+			},
+		},
+		{
 			name:    "negative default cooldown",
 			setting: &ModelFallbackSetting{DefaultCooldownSeconds: -1},
 		},
