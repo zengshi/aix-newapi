@@ -6,8 +6,12 @@ import { renderToStaticMarkup, renderToString } from 'react-dom/server'
 
 import { JSDOM } from '../../../../web/node_modules/jsdom/lib/api.js'
 import catalogs from '../../i18n/catalogs.json'
+import { getFeaturedPricing } from '../../lib/featured-pricing'
 import { getInitialLang } from '../../lib/i18n'
-import { getOfficialSavings } from '../../lib/official-pricing'
+import {
+  getOfficialReference,
+  getOfficialSavings,
+} from '../../lib/official-pricing'
 import { getModelPricing, formatDollar } from '../../lib/pricing'
 import { fetchViewerPricing } from '../../lib/pricing-api'
 import { ModelPricingRows } from '../ModelPricingRows'
@@ -265,6 +269,150 @@ test('different input/output savings show a range and only zero prices show 100%
   )
   expect(html).toContain('90.3%')
   expect(html).toContain('rel="noreferrer"')
+})
+
+test('homepage selection uses current default-group expressions and never stale static prices', () => {
+  const names = [
+    'deepseek-v4.1-flash-1214',
+    'glm-5.4',
+    'kimi-k3.1-pro',
+    'mimo-v2.6-pro',
+    'qwen4-max',
+  ]
+  const pricing = {
+    success: true,
+    quota_per_unit: 500000,
+    group_ratio: { default: 0.097, premium: 0.5 },
+    data: [...names, 'glm-5.3'].reverse().map((model_name) => ({
+      ...tokenModel,
+      model_name,
+      enable_groups: ['default'],
+      billing_expr: 'tier("standard", p * 0.35 + c * 1.4)',
+    })),
+  }
+  const result = getFeaturedPricing(pricing)
+  expect(result.map((model) => model.name)).toEqual(names)
+  expect(result[0].rates).toEqual({
+    input: '$0.0340',
+    output: '$0.1358',
+    'official-input': '$0.1500–$0.3000',
+    'official-output': '$0.6000–$1.2000',
+  })
+  expect(getFeaturedPricing(null)).toEqual([])
+  expect(getFeaturedPricing({ ...pricing, success: false })).toEqual([])
+  expect(getFeaturedPricing({ ...pricing, group_ratio: {} })).toEqual([])
+  expect(getFeaturedPricing({ ...pricing, data: [] })).toEqual([])
+  expect(
+    getFeaturedPricing({
+      ...pricing,
+      data: [{ ...pricing.data[1], enable_groups: ['premium'] }],
+    })
+  ).toEqual([])
+  expect(
+    getFeaturedPricing({ ...pricing, group_ratio: { default: 0 } })[0].rates
+      .input
+  ).toBe('$0.0000')
+  expect(
+    getFeaturedPricing({
+      ...pricing,
+      data: [{ ...pricing.data[1], billing_expr: 'broken(' }],
+    })[0].rates
+  ).toEqual({})
+})
+
+test('MiniMax comparisons use current Standard prices and the matching 512k context boundary', () => {
+  const item = {
+    ...tokenModel,
+    model_name: 'minimax-m3',
+    billing_expr:
+      'len <= 512000 ? tier("short", p * 0.31527479 + c * 1.26109917) : tier("long", p * 0.63054959 + c * 2.52219835)',
+  }
+  const tiers = getModelPricing(item, 500000, 0.097).tiers
+  expect(getOfficialReference(item.model_name, tiers[0])).toMatchObject({
+    input: [0.3],
+    output: [1.2],
+  })
+  expect(
+    getOfficialReference(item.model_name, tiers[1], undefined, [tiers[0]])
+  ).toMatchObject({ input: [0.6], output: [2.4] })
+  expect(getOfficialSavings(item.model_name, tiers[0]).label).toBe('89.8%')
+  expect(
+    getOfficialSavings(item.model_name, tiers[1], undefined, [tiers[0]]).label
+  ).toBe('89.8%')
+  expect(getOfficialSavings(item.model_name, tiers[1])).toBeNull()
+  expect(
+    getOfficialSavings(item.model_name, {
+      ...tiers[0],
+      conditions: [{ var: 'len', op: '<=', value: 128000 }],
+    })
+  ).toBeNull()
+  const table = renderToStaticMarkup(
+    createElement(ModelPricingRows, {
+      item,
+      vendor: 'MiniMax',
+      quotaPerUnit: 500000,
+      groupRatio: 0.097,
+      lang: 'en',
+    })
+  )
+  expect(table.match(/89\.8%<\/a>/g)).toHaveLength(2)
+  for (const [model, input, output] of [
+    ['minimax-m3.1-flash', 0.15, 0.6],
+    ['minimax-m4', 0.8, 3.1],
+  ]) {
+    const tier = {
+      label: '',
+      conditions: [],
+      prices: { p: input * 0.097, c: output * 0.097 },
+    }
+    expect(getOfficialSavings(model, tier)).toEqual({
+      label: '90.3%',
+      source: 'https://platform.minimax.io/docs/guides/pricing-paygo',
+    })
+  }
+})
+
+test('HY comparisons convert published CNY prices and expire the official promotion at its UTC boundary', () => {
+  const tier = { label: '', conditions: [], prices: { p: 0.582, c: 1.746 } }
+  const before = Date.parse('2026-12-31T15:59:59Z')
+  const after = Date.parse('2026-12-31T16:00:00Z')
+  expect(getOfficialReference('hy4', tier, before).input[0]).toBeCloseTo(
+    3 / 6.6726,
+    12
+  )
+  expect(getOfficialSavings('hy4', tier, before).label).toBe('-29.5%')
+  expect(getOfficialReference('hy4', tier, after).input[0]).toBeCloseTo(
+    6 / 6.6726,
+    12
+  )
+  expect(getOfficialSavings('hy4', tier, after).label).toBe('35.2%')
+  const flash = { ...tier, prices: { p: 0.00679, c: 0.02725714194 } }
+  expect(getOfficialReference('hy4-flash', flash)).toMatchObject({
+    input: [0.5 / 6.6726],
+    output: [2 / 6.6726],
+    source: 'https://cloud.tencent.com/document/product/1823/130055',
+  })
+  expect(getOfficialSavings('hy4-flash', flash).label).toBe('90.9%')
+  spyOn(Date, 'now').mockReturnValue(before)
+  for (const language of Object.keys(catalogs)) {
+    const html = renderToStaticMarkup(
+      createElement(ModelPricingRows, {
+        item: {
+          ...tokenModel,
+          model_name: 'hy4',
+          billing_expr: 'tier("standard", p * 6 + c * 18)',
+        },
+        vendor: 'Tencent',
+        quotaPerUnit: 500000,
+        groupRatio: 0.097,
+        lang: language,
+      })
+    )
+    expect(html).toContain('-29.5%')
+    expect(html).toContain(
+      catalogs[language].translation['Higher than official']
+    )
+  }
 })
 
 test('language changes translate the full pricing page and retain filters, actual rates and shared preferences', async () => {

@@ -138,6 +138,7 @@ export function ModelPricingRows(props: Props) {
             <SavingsCell
               modelName={props.item.model_name}
               tier={tier}
+              precedingTiers={pricing.tiers.slice(0, index)}
               lang={props.lang}
             />
           </td>
@@ -203,20 +204,30 @@ export function ModelPricingRows(props: Props) {
 function SavingsCell(props: {
   modelName: string
   tier: Parameters<typeof getOfficialSavings>[1]
+  precedingTiers: Parameters<typeof getOfficialSavings>[3]
   lang: SiteLang
 }) {
   const { t } = useSiteTranslation(props.lang)
-  const savings = getOfficialSavings(props.modelName, props.tier)
+  const savings = getOfficialSavings(
+    props.modelName,
+    props.tier,
+    undefined,
+    props.precedingTiers
+  )
   if (!savings) return <span className='text-[var(--fg-subtle)]'>—</span>
+  const aboveOfficial = savings.label.startsWith('-')
   return (
     <a
       href={savings.source}
       target='_blank'
       rel='noreferrer'
       aria-label={`${t('Savings vs official')}: ${savings.label} (${props.modelName})`}
-      className='text-[var(--accent)] underline decoration-dotted underline-offset-4'
+      className={`underline decoration-dotted underline-offset-4 ${aboveOfficial ? 'text-amber-700' : 'text-[var(--accent)]'}`}
     >
       {savings.label}
+      {aboveOfficial && (
+        <span className='block text-[11px]'>{t('Higher than official')}</span>
+      )}
     </a>
   )
 }

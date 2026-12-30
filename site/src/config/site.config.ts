@@ -72,11 +72,11 @@ export const siteConfig = {
 
   /** 首页默认展示的代表性模型示例（有实时 /api/pricing 数据时自动替换为真实数据） */
   featuredModelHints: [
-    'glm-5.3',
-    'deepseek-v4.1-flash-1017',
-    'mimo-v2.6-pro',
-    'qwen3.8-max',
+    'deepseek-v4.1-flash-1214',
+    'glm-5.4',
     'kimi-k3.1-pro',
+    'mimo-v2.6-pro',
+    'qwen4-max',
   ],
 
   /** 联系与社区链接（留空则自动隐藏） */

@@ -88,11 +88,11 @@
           "url": "https://aixrelay.com/#pricing",
           "numberOfItems": 5,
           "itemListElement": [
-            { "@type": "ListItem", "position": 1, "name": "glm-5.3" },
-            { "@type": "ListItem", "position": 2, "name": "deepseek-v4.1-flash-1017" },
-            { "@type": "ListItem", "position": 3, "name": "qwen3.8-max" },
+            { "@type": "ListItem", "position": 1, "name": "deepseek-v4.1-flash-1214" },
+            { "@type": "ListItem", "position": 2, "name": "glm-5.4" },
+            { "@type": "ListItem", "position": 3, "name": "kimi-k3.1-pro" },
             { "@type": "ListItem", "position": 4, "name": "mimo-v2.6-pro" },
-            { "@type": "ListItem", "position": 5, "name": "kimi-k3.1-pro" }
+            { "@type": "ListItem", "position": 5, "name": "qwen4-max" }
           ]
         },
         {
@@ -103,7 +103,7 @@
             {
               "@type": "Question",
               "name": "What base URL should I use with the OpenAI SDK?",
-              "acceptedAnswer": { "@type": "Answer", "text": "Set the SDK base URL to https://aixrelay.com/v1, supply your AixRelay API key, and select a model ID such as glm-5.3. Send chat requests to POST /v1/chat/completions. See the API quickstart for Python, Node.js, and cURL examples." }
+              "acceptedAnswer": { "@type": "Answer", "text": "Set the SDK base URL to https://aixrelay.com/v1, supply your AixRelay API key, and select a model ID such as glm-5.4. Send chat requests to POST /v1/chat/completions. See the API quickstart for Python, Node.js, and cURL examples." }
             },
             {
               "@type": "Question",
@@ -374,100 +374,54 @@
                     <th scope="col" class="px-2.5 py-3 text-right sm:px-5">Public reference rate</th>
                   </tr>
                 </thead>
-                <tbody id="model-price-rows" class="divide-y divide-blue-200/20 text-wine">
-                  <tr data-model-price-row>
-                    <th scope="row" class="px-2.5 py-3 text-left sm:px-5">
-                      <div class="flex items-center gap-2 sm:gap-2.5">
-                        <img src="/stc/model-logos/zai.svg" alt="" width="20" height="20" class="h-4 w-4 shrink-0 object-contain sm:h-5 sm:w-5" />
-                        <div class="min-w-0 leading-5">
-                          <span class="text-xs font-medium text-wine/65">Z.AI</span><br />
-                          <code class="rate-model-id font-mono font-semibold">glm-5.3</code>
-                        </div>
-                      </div>
-                    </th>
-                    <td class="whitespace-nowrap px-2.5 py-3 text-right font-semibold text-blue-700 sm:px-5">
-                      <span class="price-breakdown">
-                        <span class="text-left text-xs font-normal text-wine/65">In</span> <span>$0.1358</span>
-                        <span class="text-left text-xs font-normal text-wine/65">Out</span> <span>$0.4268</span>
-                      </span>
-                    </td>
-                    <td class="whitespace-nowrap px-2.5 py-3 text-right text-wine/65 sm:px-5">
-                      <span class="price-breakdown">
-                        <span class="text-left text-xs">In</span> <span>$1.400</span>
-                        <span class="text-left text-xs">Out</span> <span>$4.400</span>
-                      </span>
-                    </td>
-                  </tr>
-                  <tr data-model-price-row>
+                <tbody id="model-price-rows" class="divide-y divide-blue-200/20 text-wine" aria-busy="true">
+                  <tr data-model-price-row="deepseek-v4.1-flash-1214">
                     <th scope="row" class="px-2.5 py-3 text-left sm:px-5">
                       <div class="flex items-center gap-2 sm:gap-2.5">
                         <img src="/stc/model-logos/deepseek.svg" alt="" width="20" height="20" class="h-4 w-4 shrink-0 object-contain sm:h-5 sm:w-5" />
                         <div class="min-w-0 leading-5">
                           <span class="text-xs font-medium text-wine/65">DeepSeek</span><br />
-                          <code class="rate-model-id font-mono font-semibold">deepseek-v4.1-flash-1017</code>
+                          <code class="rate-model-id font-mono font-semibold">deepseek-v4.1-flash-1214</code>
                         </div>
                       </div>
                     </th>
                     <td class="whitespace-nowrap px-2.5 py-3 text-right font-semibold text-blue-700 sm:px-5">
                       <span class="price-breakdown">
-                        <span class="text-left text-xs font-normal text-wine/65">In</span> <span>$0.0291</span>
-                        <span class="text-left text-xs font-normal text-wine/65">Out</span> <span>$0.1164</span>
+                        <span class="text-left text-xs font-normal text-wine/65">In</span> <span data-rate="input">—</span>
+                        <span class="text-left text-xs font-normal text-wine/65">Out</span> <span data-rate="output">—</span>
                       </span>
                     </td>
                     <td class="whitespace-nowrap px-2.5 py-3 text-right text-wine/65 sm:px-5">
                       <span class="price-breakdown">
-                        <span class="text-left text-xs">In</span> <span>$0.150</span>
-                        <span class="text-left text-xs">Out</span> <span>$0.600</span>
+                        <span class="text-left text-xs">In</span> <span data-rate="official-input">—</span>
+                        <span class="text-left text-xs">Out</span> <span data-rate="official-output">—</span>
                       </span>
                     </td>
                   </tr>
-                  <tr data-model-price-row>
+                  <tr data-model-price-row="glm-5.4">
                     <th scope="row" class="px-2.5 py-3 text-left sm:px-5">
                       <div class="flex items-center gap-2 sm:gap-2.5">
-                        <img src="/stc/model-logos/qwen.svg" alt="" width="20" height="20" class="h-4 w-4 shrink-0 object-contain sm:h-5 sm:w-5" />
+                        <img src="/stc/model-logos/zai.svg" alt="" width="20" height="20" class="h-4 w-4 shrink-0 object-contain sm:h-5 sm:w-5" />
                         <div class="min-w-0 leading-5">
-                          <span class="text-xs font-medium text-wine/65">Qwen</span><br />
-                          <code class="rate-model-id font-mono font-semibold">qwen3.8-max</code>
+                          <span class="text-xs font-medium text-wine/65">Z.AI</span><br />
+                          <code class="rate-model-id font-mono font-semibold">glm-5.4</code>
                         </div>
                       </div>
                     </th>
                     <td class="whitespace-nowrap px-2.5 py-3 text-right font-semibold text-blue-700 sm:px-5">
                       <span class="price-breakdown">
-                        <span class="text-left text-xs font-normal text-wine/65">In</span> <span>$0.1940</span>
-                        <span class="text-left text-xs font-normal text-wine/65">Out</span> <span>$0.5820</span>
+                        <span class="text-left text-xs font-normal text-wine/65">In</span> <span data-rate="input">—</span>
+                        <span class="text-left text-xs font-normal text-wine/65">Out</span> <span data-rate="output">—</span>
                       </span>
                     </td>
                     <td class="whitespace-nowrap px-2.5 py-3 text-right text-wine/65 sm:px-5">
                       <span class="price-breakdown">
-                        <span class="text-left text-xs">In</span> <span>$2.000</span>
-                        <span class="text-left text-xs">Out</span> <span>$6.000</span>
+                        <span class="text-left text-xs">In</span> <span data-rate="official-input">—</span>
+                        <span class="text-left text-xs">Out</span> <span data-rate="official-output">—</span>
                       </span>
                     </td>
                   </tr>
-                  <tr data-model-price-row>
-                    <th scope="row" class="px-2.5 py-3 text-left sm:px-5">
-                      <div class="flex items-center gap-2 sm:gap-2.5">
-                        <img src="/stc/model-logos/xiaomi-mimo.svg" alt="" width="20" height="20" class="h-4 w-4 shrink-0 object-contain sm:h-5 sm:w-5" />
-                        <div class="min-w-0 leading-5">
-                          <span class="text-xs font-medium text-wine/65">Xiaomi MiMo</span><br />
-                          <code class="rate-model-id font-mono font-semibold">mimo-v2.6-pro</code>
-                        </div>
-                      </div>
-                    </th>
-                    <td class="whitespace-nowrap px-2.5 py-3 text-right font-semibold text-blue-700 sm:px-5">
-                      <span class="price-breakdown">
-                        <span class="text-left text-xs font-normal text-wine/65">In</span> <span>$0.0422</span>
-                        <span class="text-left text-xs font-normal text-wine/65">Out</span> <span>$0.0844</span>
-                      </span>
-                    </td>
-                    <td class="whitespace-nowrap px-2.5 py-3 text-right text-wine/65 sm:px-5">
-                      <span class="price-breakdown">
-                        <span class="text-left text-xs">In</span> <span>$0.435</span>
-                        <span class="text-left text-xs">Out</span> <span>$0.870</span>
-                      </span>
-                    </td>
-                  </tr>
-                  <tr data-model-price-row>
+                  <tr data-model-price-row="kimi-k3.1-pro">
                     <th scope="row" class="px-2.5 py-3 text-left sm:px-5">
                       <div class="flex items-center gap-2 sm:gap-2.5">
                         <img src="/stc/model-logos/kimi.svg" alt="" width="20" height="20" class="h-4 w-4 shrink-0 object-contain sm:h-5 sm:w-5" />
@@ -479,14 +433,60 @@
                     </th>
                     <td class="whitespace-nowrap px-2.5 py-3 text-right font-semibold text-blue-700 sm:px-5">
                       <span class="price-breakdown">
-                        <span class="text-left text-xs font-normal text-wine/65">In</span> <span>$0.1940</span>
-                        <span class="text-left text-xs font-normal text-wine/65">Out</span> <span>$0.9700</span>
+                        <span class="text-left text-xs font-normal text-wine/65">In</span> <span data-rate="input">—</span>
+                        <span class="text-left text-xs font-normal text-wine/65">Out</span> <span data-rate="output">—</span>
                       </span>
                     </td>
                     <td class="whitespace-nowrap px-2.5 py-3 text-right text-wine/65 sm:px-5">
                       <span class="price-breakdown">
-                        <span class="text-left text-xs">In</span> <span>$2.000</span>
-                        <span class="text-left text-xs">Out</span> <span>$10.000</span>
+                        <span class="text-left text-xs">In</span> <span data-rate="official-input">—</span>
+                        <span class="text-left text-xs">Out</span> <span data-rate="official-output">—</span>
+                      </span>
+                    </td>
+                  </tr>
+                  <tr data-model-price-row="mimo-v2.6-pro">
+                    <th scope="row" class="px-2.5 py-3 text-left sm:px-5">
+                      <div class="flex items-center gap-2 sm:gap-2.5">
+                        <img src="/stc/model-logos/xiaomi-mimo.svg" alt="" width="20" height="20" class="h-4 w-4 shrink-0 object-contain sm:h-5 sm:w-5" />
+                        <div class="min-w-0 leading-5">
+                          <span class="text-xs font-medium text-wine/65">Xiaomi MiMo</span><br />
+                          <code class="rate-model-id font-mono font-semibold">mimo-v2.6-pro</code>
+                        </div>
+                      </div>
+                    </th>
+                    <td class="whitespace-nowrap px-2.5 py-3 text-right font-semibold text-blue-700 sm:px-5">
+                      <span class="price-breakdown">
+                        <span class="text-left text-xs font-normal text-wine/65">In</span> <span data-rate="input">—</span>
+                        <span class="text-left text-xs font-normal text-wine/65">Out</span> <span data-rate="output">—</span>
+                      </span>
+                    </td>
+                    <td class="whitespace-nowrap px-2.5 py-3 text-right text-wine/65 sm:px-5">
+                      <span class="price-breakdown">
+                        <span class="text-left text-xs">In</span> <span data-rate="official-input">—</span>
+                        <span class="text-left text-xs">Out</span> <span data-rate="official-output">—</span>
+                      </span>
+                    </td>
+                  </tr>
+                  <tr data-model-price-row="qwen4-max">
+                    <th scope="row" class="px-2.5 py-3 text-left sm:px-5">
+                      <div class="flex items-center gap-2 sm:gap-2.5">
+                        <img src="/stc/model-logos/qwen.svg" alt="" width="20" height="20" class="h-4 w-4 shrink-0 object-contain sm:h-5 sm:w-5" />
+                        <div class="min-w-0 leading-5">
+                          <span class="text-xs font-medium text-wine/65">Qwen</span><br />
+                          <code class="rate-model-id font-mono font-semibold">qwen4-max</code>
+                        </div>
+                      </div>
+                    </th>
+                    <td class="whitespace-nowrap px-2.5 py-3 text-right font-semibold text-blue-700 sm:px-5">
+                      <span class="price-breakdown">
+                        <span class="text-left text-xs font-normal text-wine/65">In</span> <span data-rate="input">—</span>
+                        <span class="text-left text-xs font-normal text-wine/65">Out</span> <span data-rate="output">—</span>
+                      </span>
+                    </td>
+                    <td class="whitespace-nowrap px-2.5 py-3 text-right text-wine/65 sm:px-5">
+                      <span class="price-breakdown">
+                        <span class="text-left text-xs">In</span> <span data-rate="official-input">—</span>
+                        <span class="text-left text-xs">Out</span> <span data-rate="official-output">—</span>
                       </span>
                     </td>
                   </tr>
@@ -494,8 +494,8 @@
               </table>
             </div>
           </div>
-          <p class="mt-3 text-xs leading-6 text-wine/55">Rates are in USD per million uncached input tokens or output tokens. AixRelay rates shown are rounded and apply to the default group. Billing uses the applicable rate and actual token usage. <a href="/model-pricing" target="_top" class="underline hover:text-blue-700">View all models and current rates</a>.</p>
-          <p class="text-xs leading-6 text-wine/55">Public reference rates checked <time datetime="2026-12-01">December 1, 2026</time>. <a href="https://docs.z.ai/guides/overview/pricing" target="_blank" rel="noopener" class="underline hover:text-blue-700">Z.AI</a> · <a href="https://api-docs.deepseek.com/quick_start/pricing/" target="_blank" rel="noopener" class="underline hover:text-blue-700">DeepSeek (off-peak)</a> · <a href="https://www.alibabacloud.com/help/en/model-studio/model-pricing" target="_blank" rel="noopener" class="underline hover:text-blue-700">Alibaba Cloud (International)</a> · <a href="https://mimo.mi.com/docs/en-US/price/pay-as-you-go" target="_blank" rel="noopener" class="underline hover:text-blue-700">Xiaomi MiMo (real-time)</a> · <a href="https://platform.kimi.ai/docs/pricing/chat" target="_blank" rel="noopener" class="underline hover:text-blue-700">Kimi</a></p>
+          <p class="mt-3 text-xs leading-6 text-wine/55">Rates are in USD per million uncached input tokens or output tokens. AixRelay rates sync live from the pricing directory, are rounded, and apply to the default group. Billing uses the applicable rate and actual token usage. <a href="/model-pricing" target="_top" class="underline hover:text-blue-700">View all models and current rates</a>.</p>
+          <p class="text-xs leading-6 text-wine/55">Public reference rates checked <time datetime="2026-12-30">December 30, 2026</time>. <a href="https://docs.z.ai/guides/overview/pricing" target="_blank" rel="noopener" class="underline hover:text-blue-700">Z.AI</a> · <a href="https://api-docs.deepseek.com/quick_start/pricing/" target="_blank" rel="noopener" class="underline hover:text-blue-700">DeepSeek (peak/off-peak)</a> · <a href="https://www.alibabacloud.com/help/en/model-studio/model-pricing" target="_blank" rel="noopener" class="underline hover:text-blue-700">Alibaba Cloud (International)</a> · <a href="https://mimo.mi.com/docs/en-US/price/pay-as-you-go" target="_blank" rel="noopener" class="underline hover:text-blue-700">Xiaomi MiMo (real-time)</a> · <a href="https://platform.kimi.ai/docs/pricing/chat" target="_blank" rel="noopener" class="underline hover:text-blue-700">Kimi</a></p>
         </div>
 
         <div class="mx-auto mt-12 max-w-5xl border-t border-blue-200/25 pt-10" data-aos="fade-up">
@@ -642,7 +642,7 @@ client = OpenAI(
 )
 
 response = client.chat.completions.create(
-    model="glm-5.3",
+    model="glm-5.4",
     messages=[{"role": "user", "content": "Hello!"}],
 )
 print(response.choices[0].message.content)</code></pre>
@@ -665,7 +665,7 @@ print(response.choices[0].message.content)</code></pre>
               What base URL should I use with the OpenAI SDK?
               <i data-lucide="chevron-down" class="faq-icon h-5 w-5 shrink-0 text-wine/55 transition"></i>
             </button>
-            <div class="faq-panel hidden px-5 pb-5 text-sm leading-7 text-wine/55">Set the SDK base URL to <code>https://aixrelay.com/v1</code>, supply your AixRelay API key, and select a model ID such as <code>glm-5.3</code>. Send chat requests to <code>POST /v1/chat/completions</code>. See the <a href="/docs#quickstart" class="font-medium text-blue-700 underline">API quickstart</a> for Python, Node.js, and cURL examples.</div>
+            <div class="faq-panel hidden px-5 pb-5 text-sm leading-7 text-wine/55">Set the SDK base URL to <code>https://aixrelay.com/v1</code>, supply your AixRelay API key, and select a model ID such as <code>glm-5.4</code>. Send chat requests to <code>POST /v1/chat/completions</code>. See the <a href="/docs#quickstart" class="font-medium text-blue-700 underline">API quickstart</a> for Python, Node.js, and cURL examples.</div>
           </div>
           <div class="faq-item glass rounded-2xl">
             <button class="faq-trigger flex w-full items-center justify-between gap-4 px-5 py-4 text-left font-semibold text-wine" type="button">
@@ -835,14 +835,14 @@ client = OpenAI(
 )
 
 response = client.chat.completions.create(
-    model="glm-5.3",
+    model="glm-5.4",
     messages=[{"role": "user", "content": "Hello!"}],
 )
 print(response.choices[0].message.content)`,
         curl: `curl https://aixrelay.com/v1/chat/completions \\
   -H "Authorization: Bearer $AIXRELAY_API_KEY" \\
   -H "Content-Type: application/json" \\
-  -d '{"model":"glm-5.3","messages":[{"role":"user","content":"Hello!"}]}'`,
+  -d '{"model":"glm-5.4","messages":[{"role":"user","content":"Hello!"}]}'`,
         node: `import OpenAI from "openai";
 
 const client = new OpenAI({
@@ -851,7 +851,7 @@ const client = new OpenAI({
 });
 
 const response = await client.chat.completions.create({
-  model: "glm-5.3",
+  model: "glm-5.4",
   messages: [{ role: "user", content: "Hello!" }],
 });
 console.log(response.choices[0].message.content);`

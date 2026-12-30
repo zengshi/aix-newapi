@@ -1,6 +1,10 @@
 ---
 import { readFileSync } from 'node:fs'
 
+interface Props {
+  embedded?: boolean
+}
+
 const source = readFileSync(new URL('../../public/stc/index.html', import.meta.url), 'utf8')
 const head = source.match(/<head[^>]*>([\s\S]*?)<\/head>/i)?.[1] ?? ''
 const body = source.match(/<body[^>]*>([\s\S]*?)<\/body>/i)?.[1] ?? ''
@@ -29,10 +33,32 @@ const navigation = `
     </div>
   </header>
 `
-const bodyWithNavigation = body.replace('<main id="top">', `${navigation}<main id="top">`)
+const bodyWithNavigation = Astro.props.embedded
+  ? body
+  : body.replace('<main id="top">', `${navigation}<main id="top">`)
 ---
 <!doctype html>
 <html lang="en" class="scroll-smooth">
   <head set:html={head}></head>
-  <body class={bodyClass} set:html={bodyWithNavigation}></body>
+  <body class={bodyClass}>
+    <Fragment set:html={bodyWithNavigation} />
+    <script>
+      import { fetchViewerPricing } from '@/lib/pricing-api'
+      import { getFeaturedPricing } from '@/lib/featured-pricing'
+
+      const table = document.getElementById('model-price-rows')
+      if (table) {
+        const result = await fetchViewerPricing()
+        const models = getFeaturedPricing(result?.pricing ?? null)
+        for (const row of table.querySelectorAll<HTMLElement>('[data-model-price-row]')) {
+          const model = models.find((item) => item.name === row.dataset.modelPriceRow)
+          row.hidden = !!result && !model
+          for (const cell of row.querySelectorAll<HTMLElement>('[data-rate]')) {
+            cell.textContent = model?.rates[cell.dataset.rate ?? ''] ?? '—'
+          }
+        }
+        table.setAttribute('aria-busy', 'false')
+      }
+    </script>
+  </body>
 </html>

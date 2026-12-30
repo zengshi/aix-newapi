@@ -168,6 +168,28 @@ zero actual prices may advertise 100% savings. Cache, batch and conditional
 request multipliers are outside the comparison; state that scope on the page.
 Qwen references use its official international-region prices.
 
+MiniMax references use current effective Standard USD prices, including the
+permanent M3 discount. Match the M3 input context boundary at 512,000 tokens.
+The shared display reader leaves the final ordered `else` with empty conditions;
+pass preceding tiers to `getOfficialSavings` / `getOfficialReference` and infer
+`len > 512000` only after verifying the preceding `len <= 512000` branch.
+Unknown boundaries and unrelated conditional fallbacks retain a dash.
+Tencent HY references are published in CNY: use an independently sourced, dated
+FX snapshot and disclose its source. HY4's official 50% promotion expires at
+2026-12-31T16:00:00Z; switch to catalogue rates at that boundary. Preserve
+negative savings and label them as higher than official, rather than inventing
+an advertised discount or changing the configured customer rate.
+
+The homepage is rendered from the legacy `site/public/stc/index.html` template,
+not the unused React FeaturedModels component. Both `/` and `/stc/` are generated
+Astro pages. The live homepage script reads `fetchViewerPricing` and uses
+`getFeaturedPricing` to select the five configured model IDs, then reuses
+`getModelPricing`, `formatDollar` and `getOfficialReference`. Its table represents
+the available default group and never uses hardcoded customer prices. Unavailable
+models are hidden; failed/missing or unsupported rates remain dashes. Structured
+data and examples must use the current selected model IDs. Deploy the generated
+`stc/index.html` to the separate legacy static mount as well as root HTML/assets.
+
 ### 4. Validation & Error Matrix
 
 - Missing session: request publicly available prices without Authorization.
@@ -199,7 +221,11 @@ Site tests also protect named group choices without multipliers, group changes
 updating the actual rates, four-decimal formatting, vendor logos, hidden tier
 conditions and independently sourced savings without false 100% claims. Web
 navigation tests cover guest/user/admin/root menus and native directory/detail
-guards. router/pricing_test.go exercises the real admin route with each role and
+guards. Homepage cases protect the selected IDs, default group, expression
+pricing, official ranges, zero multipliers and absent/unsupported data. Reference
+cases cover MiniMax's 512k boundary, rejecting unmatched conditions, Tencent's
+CNY conversion, promotion expiry and seven-language higher-price labels.
+router/pricing_test.go exercises the real admin route with each role and
 expired/revoked/disabled credentials, no-store headers and quota metadata.
 
 Security references: OWASP ASVS 5.0.0 sections 8.2.1 and 8.3.1 (function-level and

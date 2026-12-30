@@ -348,6 +348,22 @@ export function PricingExplorer() {
               'Savings compare the selected group’s input/output rates with official standard USD rates, excluding cache, batch and additional conditions. Ranges reflect input/output or official time-based differences. Click a percentage for its source. Qwen uses international-region rates. References checked on 2026-12-30; “—” means no verified comparison.'
             )}
           </p>
+          <p className='text-xs leading-6 text-[var(--fg-subtle)]'>
+            {t(
+              'MiniMax M3 uses the current Standard rates after the permanent discount, matched to each context tier.'
+            )}{' '}
+            {t(
+              'HY prices are converted from CNY at 1 USD = 6.6726 CNY (2026-12-29). HY4 includes the official 50% promotion through 2026-12-31 23:59:59 (UTC+8), then uses list prices. Negative savings mean a higher price than the official rate.'
+            )}{' '}
+            <a
+              href='https://api.frankfurter.dev/v1/2026-12-29?base=USD&symbols=CNY'
+              target='_blank'
+              rel='noreferrer'
+              className='underline'
+            >
+              {t('Exchange-rate source')}
+            </a>
+          </p>
         </>
       )}
     </div>
