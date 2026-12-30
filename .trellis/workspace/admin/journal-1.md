@@ -215,3 +215,34 @@ Added routing topology preview and hid internal fallback failures from user log 
 ### Status
 
 [OK] **Completed**
+
+
+## Session 7: Unify public pricing navigation
+<!-- trellis-session: v=2 fp=5097aa778ff6784f -->
+
+**Date**: 2026-12-30
+**Task**: Unify public pricing navigation
+**Branch**: `main`
+
+### Summary
+
+Unified console pricing links with the canonical Astro pricing document and deployed the fix.
+
+### Main Changes
+
+- Pricing header entries use existing same-tab document navigation; homepage calls to action, overview quick actions, vendor directory links and details back action use reloadDocument. Preserved model detail routes, pricing access flags, billing and existing translations.
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `e68ac2baf` | fix(pricing): use canonical directory navigation |
+
+### Testing
+
+- [OK] 221 tests passed across 12 affected frontend suites; typecheck passed for 1536 files; affected TypeScript files passed lint and protected-header formatting. Regression tests failed before and passed after the navigation fix.
+- [OK] Playwright local and production-asset checks observed a real same-tab document request to /pricing and the same canonical Astro title/content after reload, with zero page exceptions. Built linux/amd64 using aixrelay-build-cache and deployed aix-newapi:canonical-pricing-20261230 after verified database dump/container backup at /var/backups/aixrelay/canonical-pricing-20261230T081548Z. Retained rollback container; routing, running Bifrost and 21 monitored models remained unchanged.
+
+### Status
+
+[OK] **Completed**

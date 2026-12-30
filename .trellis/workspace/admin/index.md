@@ -8,7 +8,7 @@
 
 <!-- @@@auto:current-status -->
 - **Active File**: `journal-1.md`
-- **Total Sessions**: 6
+- **Total Sessions**: 7
 - **Last Active**: 2026-12-30
 <!-- @@@/auto:current-status -->
 
@@ -19,7 +19,7 @@
 <!-- @@@auto:active-documents -->
 | File | Lines | Status |
 |------|-------|--------|
-| `journal-1.md` | ~217 | Active |
+| `journal-1.md` | ~248 | Active |
 <!-- @@@/auto:active-documents -->
 
 ---
@@ -29,6 +29,7 @@
 <!-- @@@auto:session-history -->
 | # | Date | Title | Commits | Branch |
 |---|------|-------|---------|--------|
+| 7 | 2026-12-30 | Unify public pricing navigation | `e68ac2baf` | `main` |
 | 6 | 2026-12-30 | Fallback log visibility and routing topology | `f13da4930` | `main` |
 | 5 | 2026-12-30 | Move model fallback below Channels | `32c7b9eee` | `main` |
 | 4 | 2026-12-29 | Migrate Bifrost provider routing and TTFT fallback | `7e02b1879` | `main` |
