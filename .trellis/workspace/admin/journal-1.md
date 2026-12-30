@@ -246,3 +246,38 @@ Unified console pricing links with the canonical Astro pricing document and depl
 ### Status
 
 [OK] **Completed**
+
+
+## Session 8: Split public and administrator model pricing
+<!-- trellis-session: v=2 fp=195dfd483816ed9c -->
+
+**Date**: 2026-12-30
+**Task**: Split public and administrator model pricing
+**Branch**: `main`
+
+### Summary
+
+Deployed separate model-pricing and native administrator pricing pages, using New API billing expressions and current group rates for cache-aware prices.
+
+### Main Changes
+
+- Public directory moved to /model-pricing; native /pricing and detail URLs resolve sessions and require administrator access, with a server-protected /api/pricing/admin endpoint.
+- Reused the console AST parser, cache modes and TTL multipliers; added cache read/write rates, all tiers, explicit-zero and small-price handling, authenticated group rates and quota_per_unit metadata. Historical log snapshots and settlement remain unchanged.
+- Deployed aix-newapi:split-pricing-20261230 with coordinated Astro, docs-link and Nginx updates. Backup: /var/backups/aixrelay/split-pricing-20261230T091825Z; rollback container retained. Routing, channel and pricing snapshots match, and Bifrost is unchanged.
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `0dcc76be1` | feat(pricing): split public and admin pricing with cache rates |
+
+### Testing
+
+- [OK] Backend real-router tests passed for guest, user, admin, root, expired, revoked and disabled credentials, plus no-store and quota metadata.
+- [OK] 19 site tests, 207 web pricing/navigation/overview tests and 8 updated guard tests passed. Astro check, frontend typecheck, affected logic lint, site build and final Go/web Docker build passed.
+- [OK] Production browser role fixtures verified native/public access, model deep links, clipboard copying, 390px table scrolling and no page errors. Separate browser using actual production APIs verified 21 models in alphabetical order, exact live cache prices and anonymous native redirects; all 21 live expressions are displayable.
+- [OK] Relevant controls reviewed against OWASP Authentication, Session Management and Authorization Cheat Sheets and ASVS 5.0.0 sections 8.2.1, 8.3.1, 7.4.1 and 7.4.2.
+
+### Status
+
+[OK] **Completed**
