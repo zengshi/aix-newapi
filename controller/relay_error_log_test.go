@@ -1,9 +1,12 @@
 package controller
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"strings"
 	"testing"
 	"time"
 
@@ -11,6 +14,8 @@ import (
 	"github.com/QuantumNous/new-api/constant"
 	"github.com/QuantumNous/new-api/model"
 	"github.com/QuantumNous/new-api/relaykit/types"
+	"github.com/QuantumNous/new-api/service"
+	"github.com/QuantumNous/new-api/setting/operation_setting"
 
 	"github.com/gin-gonic/gin"
 	"github.com/glebarez/sqlite"
@@ -95,5 +100,128 @@ func TestProcessChannelErrorUsesSnapshotWithoutLeakingChannelMetadata(t *testing
 	assert.NotContains(t, userOther, "admin_info")
 	for _, key := range []string{"channel_id", "channel_name", "channel_type"} {
 		assert.NotContains(t, userOther, key)
+	}
+}
+
+func TestFallbackLogVisibilityDatabaseMatrix(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	previousErrorLogEnabled := constant.ErrorLogEnabled
+	previousMaster := common.IsMasterNode
+	common.IsMasterNode = true
+	constant.ErrorLogEnabled = true
+	t.Cleanup(func() { constant.ErrorLogEnabled = previousErrorLogEnabled; common.IsMasterNode = previousMaster })
+	for _, tc := range []struct {
+		kind, env string
+		typ       common.DatabaseType
+	}{
+		{"sqlite", "", common.DatabaseTypeSQLite},
+		{"mysql", "AUDIT_MYSQL_DSN", common.DatabaseTypeMySQL},
+		{"postgres", "AUDIT_POSTGRES_DSN", common.DatabaseTypePostgreSQL},
+		{"clickhouse", "AUDIT_CLICKHOUSE_DSN", common.DatabaseTypeClickHouse},
+	} {
+		t.Run(tc.kind, func(t *testing.T) {
+			dsn := os.Getenv(tc.env)
+			if tc.env != "" && dsn == "" {
+				t.Skip(tc.env + " is not configured")
+			}
+			db, isolatedDSN := newAuditTestDatabase(t, tc.kind, dsn)
+			mainDB, mainType := db, tc.typ
+			if tc.kind == "clickhouse" {
+				mainDB, _ = newAuditTestDatabase(t, "sqlite", "")
+				mainType = common.DatabaseTypeSQLite
+			}
+			useLogExportDatabases(t, mainDB, db, mainType, tc.typ)
+			require.NoError(t, mainDB.AutoMigrate(&model.User{}, &model.Channel{}))
+			require.NoError(t, mainDB.Create(&model.User{Id: 7, Username: "fallback-owner", Group: "default"}).Error)
+			if tc.kind == "sqlite" {
+				previousPath := common.SQLitePath
+				t.Cleanup(func() { common.SQLitePath = previousPath })
+				common.SQLitePath, isolatedDSN = isolatedDSN, "local"
+			}
+			t.Setenv("LOG_SQL_DSN", isolatedDSN)
+			require.NoError(t, model.InitLogDB())
+			pool, err := model.LOG_DB.DB()
+			require.NoError(t, err)
+			t.Cleanup(func() { _ = pool.Close() })
+			versionSQL := "SELECT version()"
+			if tc.kind == "sqlite" {
+				versionSQL = "SELECT sqlite_version()"
+			}
+			var version string
+			require.NoError(t, model.LOG_DB.Raw(versionSQL).Scan(&version).Error)
+			t.Logf("fallback visibility database: %s %s", tc.kind, version)
+
+			ctx, _ := gin.CreateTestContext(httptest.NewRecorder())
+			ctx.Request = httptest.NewRequest(http.MethodPost, "/v1/chat/completions", nil)
+			ctx.Set("id", 7)
+			ctx.Set("username", "fallback-owner")
+			ctx.Set("original_model", "gpt-test")
+			ctx.Set("token_id", 11)
+			plan := &service.ModelFallbackPlan{Running: true, Rule: operation_setting.ModelFallbackRule{Name: "private-route"}}
+			service.SetModelFallbackPlan(ctx, plan)
+			apiErr := types.NewOpenAIError(errors.New("upstream unavailable"), types.ErrorCodeBadResponseStatusCode, http.StatusBadGateway)
+			ctx.Set(common.RequestIdKey, "new-success")
+			service.RecordRelayErrorLog(ctx, 0, apiErr, nil)
+			ctx.Set(common.RequestIdKey, "new-failed")
+			service.RecordRelayErrorLog(ctx, 0, apiErr, nil)
+			service.RecordRelayErrorLog(ctx, 0, apiErr, nil)
+			plan.Running = false
+			service.RecordRelayErrorLog(ctx, 0, apiErr, nil)
+			plan.Running = true
+			ctx.Set(common.RequestIdKey, "pending")
+			service.RecordRelayErrorLog(ctx, 0, apiErr, nil)
+			plan.Running = false
+			ctx.Set(common.RequestIdKey, "ingress-stopped")
+			service.RecordRelayErrorLog(ctx, 0, apiErr, nil)
+
+			for _, row := range []model.Log{
+				{UserId: 7, TokenId: 11, Type: model.LogTypeConsume, RequestId: "new-success", Other: `{}`},
+				{UserId: 7, TokenId: 11, Type: model.LogTypeError, RequestId: "legacy-success", Other: `{}`},
+				{UserId: 7, TokenId: 11, Type: model.LogTypeConsume, RequestId: "legacy-success", Other: `{"admin_info":{"model_fallback":{"rule":"legacy"}}}`},
+				{UserId: 7, TokenId: 11, Type: model.LogTypeError, RequestId: "collision", Other: `{}`},
+				{UserId: 8, TokenId: 12, Type: model.LogTypeConsume, RequestId: "collision", Other: `{"admin_info":{"model_fallback":{}}}`},
+				{UserId: 7, TokenId: 11, Type: model.LogTypeError, RequestId: "ordinary", Other: `{}`},
+			} {
+				row.CreatedAt = time.Now().Unix()
+				require.NoError(t, model.LOG_DB.Create(&row).Error)
+			}
+			logs, total, err := model.GetUserLogs(7, model.LogFilter{}, 0, 20)
+			require.NoError(t, err)
+			assert.EqualValues(t, 6, total)
+			require.Len(t, logs, 6)
+			var ids []string
+			for _, log := range logs {
+				ids = append(ids, log.RequestId)
+				assert.NotContains(t, log.Other, "admin_info")
+			}
+			assert.ElementsMatch(t, []string{"new-success", "new-failed", "legacy-success", "collision", "ordinary", "ingress-stopped"}, ids)
+			page, total, err := model.GetUserLogs(7, model.LogFilter{}, 1, 2)
+			require.NoError(t, err)
+			assert.EqualValues(t, 6, total)
+			require.Len(t, page, 2)
+			_, total, err = model.GetUserLogs(7, model.LogFilter{Type: model.LogTypeError}, 0, 20)
+			require.NoError(t, err)
+			assert.EqualValues(t, 4, total)
+			_, total, err = model.GetUserLogs(7, model.LogFilter{RequestId: "pending"}, 0, 20)
+			require.NoError(t, err)
+			assert.Zero(t, total)
+			exported := []string{}
+			require.NoError(t, model.StreamUserLogs(context.Background(), 7, model.LogFilter{}, func(log *model.Log) error { exported = append(exported, log.RequestId); return nil }))
+			assert.ElementsMatch(t, ids, exported)
+			tokenLogs, err := model.GetLogByTokenId(11)
+			require.NoError(t, err)
+			assert.Len(t, tokenLogs, 6)
+			admin, total, err := model.GetAllLogs(model.LogFilter{}, 0, 20)
+			require.NoError(t, err)
+			assert.EqualValues(t, 12, total)
+			require.Len(t, admin, 12)
+			attempts := 0
+			for _, log := range admin {
+				if strings.Contains(log.Other, `"fallback_attempt":true`) {
+					attempts++
+				}
+			}
+			assert.Equal(t, 4, attempts)
+		})
 	}
 }

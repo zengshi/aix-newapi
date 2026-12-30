@@ -26,7 +26,7 @@ import {
   ShieldCheck,
   Trash2,
 } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { lazy, Suspense, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
@@ -71,6 +71,12 @@ import {
   validateModelFallbackState,
 } from './model-fallback-form'
 import { useSavePolicy } from './use-save-policy'
+
+const FallbackTopology = lazy(() =>
+  import('@/features/channels/model-fallback/topology').then((module) => ({
+    default: module.FallbackTopology,
+  }))
+)
 
 type FallbackTargetDraft = ModelFallbackTarget & { draftKey: string }
 type FallbackRuleDraft = Omit<ModelFallbackRule, 'targets'> & {
@@ -377,6 +383,12 @@ function ModelFallbackEditor(props: {
           </div>
         </SettingsFormGrid>
       </SettingsCard>
+
+      {!jsonMode && (
+        <Suspense fallback={<LoadingState />}>
+          <FallbackTopology state={state} channels={props.channels.data} />
+        </Suspense>
+      )}
 
       <SettingsCard
         title={t('Fallback rules')}

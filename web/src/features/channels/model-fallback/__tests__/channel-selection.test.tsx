@@ -140,6 +140,56 @@ describe('fallback channel selection', () => {
     expect(options['model_fallback_setting.rules']).not.toContain('draftKey')
   })
 
+  it('previews the ordered route and updates channel names and startup deadlines while editing', async () => {
+    const consoleError = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined)
+    const user = userEvent.setup()
+    renderPage()
+    const graph = await screen.findByRole('region', {
+      name: 'Routing topology',
+    })
+    await waitFor(() =>
+      expect(
+        within(graph).getByText('Channels: cn-primary')
+      ).toBeInTheDocument()
+    )
+    expect(within(graph).getByText('Primary Model: gpt-4o')).toBeInTheDocument()
+    expect(
+      within(graph).getByText('Target model #1: gpt-4o')
+    ).toBeInTheDocument()
+    expect(
+      within(graph).getByText('First-token timeout (ms): 5000')
+    ).toBeInTheDocument()
+    expect(
+      within(graph).getByText('Channels: cn-backup (Disabled)')
+    ).toBeInTheDocument()
+    const timeout = screen.getAllByRole('spinbutton', {
+      name: 'First-token timeout (ms)',
+    })[0]
+    await user.clear(timeout)
+    await user.type(timeout, '8000')
+    expect(
+      within(graph).getByText('First-token timeout (ms): 8000')
+    ).toBeInTheDocument()
+    const model = screen.getByRole('textbox', { name: 'Requested model' })
+    await user.clear(model)
+    await user.type(model, 'gpt-other')
+    expect(
+      within(graph).getByText('Primary Model: gpt-other')
+    ).toBeInTheDocument()
+    expect(
+      within(graph).getByText('Target model #2: gpt-4o')
+    ).toBeInTheDocument()
+    expect(api.patch).not.toHaveBeenCalled()
+    expect(consoleError).not.toHaveBeenCalled()
+    consoleError.mockRestore()
+    await user.click(screen.getByRole('button', { name: 'JSON editor' }))
+    expect(
+      screen.queryByRole('region', { name: 'Routing topology' })
+    ).toBeNull()
+  })
+
   it('preserves unavailable channel selections when changing another field', async () => {
     const rules = JSON.parse(options['model_fallback_setting.rules'])
     rules[0].targets[0].channel_ids = [999, 54]

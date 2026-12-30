@@ -143,12 +143,23 @@ func (log *Log) formatForViewer(visibility logOtherVisibility) {
 	log.Other = common.PublicErrorFieldsJSON(formatLogOtherJSON(log.Other, visibility))
 }
 
+// userVisibleRelayLogs excludes internal fallback attempts before counts,
+// pagination and exports. The terminal-log lookup also hides recovered attempts
+// written before the explicit marker existed, without deleting admin evidence.
+func userVisibleRelayLogs(tx *gorm.DB) *gorm.DB {
+	terminal := tx.Session(&gorm.Session{}).Model(&Log{}).
+		Select("logs.user_id, logs.request_id").
+		Where("logs.type = ? AND logs.request_id <> ? AND logs.other LIKE ?", LogTypeConsume, "", `%"model_fallback":%`)
+	return tx.Where("NOT (logs.type = ? AND (COALESCE(logs.other, '') LIKE ? OR (logs.user_id, logs.request_id) IN (?)))",
+		LogTypeError, `%"fallback_attempt":true%`, terminal)
+}
+
 func GetLogByTokenId(tokenId int) (logs []*Log, err error) {
 	order := "id desc"
 	if common.UsingLogDatabase(common.DatabaseTypeClickHouse) {
 		order = clickHouseLogOrder("")
 	}
-	err = LOG_DB.Model(&Log{}).Where("token_id = ?", tokenId).Order(order).Limit(common.MaxRecentItems).Find(&logs).Error
+	err = userVisibleRelayLogs(LOG_DB.Model(&Log{}).Where("token_id = ?", tokenId)).Order(order).Limit(common.MaxRecentItems).Find(&logs).Error
 	formatUserLogs(logs, 0)
 	return logs, err
 }
@@ -601,7 +612,7 @@ func GetAllLogs(filter LogFilter, startIdx int, num int) (logs []*Log, total int
 const logSearchCountLimit = 10000
 
 func GetUserLogs(userId int, filter LogFilter, startIdx int, num int) (logs []*Log, total int64, err error) {
-	tx, err := filter.apply(LOG_DB.Where("logs.user_id = ?", userId))
+	tx, err := filter.apply(userVisibleRelayLogs(LOG_DB.Where("logs.user_id = ?", userId)))
 	if err != nil {
 		return nil, 0, err
 	}
@@ -656,7 +667,7 @@ func StreamAllLogs(ctx context.Context, filter LogFilter, role int, fn func(*Log
 // StreamUserLogs is StreamAllLogs for one user's own logs, shaped like the
 // user log list.
 func StreamUserLogs(ctx context.Context, userId int, filter LogFilter, fn func(*Log) error) error {
-	tx, err := filter.apply(LOG_DB.WithContext(ctx).Where("logs.user_id = ?", userId))
+	tx, err := filter.apply(userVisibleRelayLogs(LOG_DB.WithContext(ctx).Where("logs.user_id = ?", userId)))
 	if err != nil {
 		return err
 	}

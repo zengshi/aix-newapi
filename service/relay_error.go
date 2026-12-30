@@ -101,6 +101,9 @@ func RecordRelayErrorLog(c *gin.Context, channelId int, err *types.NewAPIError, 
 	if emptyFailure {
 		other.SetPublic("empty_failure", true)
 	}
+	if plan := GetModelFallbackPlan(c); plan != nil && plan.Running {
+		other.SetAdmin("fallback_attempt", true)
+	}
 	AppendRelayLogAdminInfo(c, relayInfo, other)
 	appendRequestPluginRecord(relayInfo, other)
 	AppendResponseModelLogInfo(relayInfo, other)

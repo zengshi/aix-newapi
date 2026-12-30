@@ -190,7 +190,12 @@ func Relay(c *gin.Context, relayFormat types.RelayFormat) {
 	}()
 
 	if fallbackPlan := service.GetModelFallbackPlan(c); fallbackPlan != nil {
+		fallbackPlan.Running = true
 		newAPIError = runRelayWithFallback(c, relayFormat, relayInfo, fallbackPlan)
+		fallbackPlan.Running = false
+		if newAPIError != nil {
+			service.RecordRelayErrorLog(c, c.GetInt("channel_id"), newAPIError, relayInfo)
+		}
 		if newAPIError == nil {
 			return
 		}

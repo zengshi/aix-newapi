@@ -53,6 +53,7 @@ type ModelFallbackPlan struct {
 	ActiveIndex       int
 	ExecutedModel     string
 	ExecutedGroup     string
+	Running           bool
 	FallbackUsed      bool
 	PrimaryError      *types.NewAPIError
 	Records           []FallbackTargetRecord
