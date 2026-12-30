@@ -69,11 +69,13 @@ Fallback targets can bound streaming startup independently of generation time. T
 
 ### 2. Signatures
 
-`ModelFallbackTarget.ttft_timeout_ms` is an optional integer persisted inside `model_fallback_setting.rules`. It flows through `ResolvedFallbackTarget.TTFTTimeoutMs` to `relay/channel/doFallbackStreamRequest` and the request-policy form.
+`ModelFallbackTarget.ttft_timeout_ms` is an optional integer persisted inside `model_fallback_setting.rules`. It flows through `ResolvedFallbackTarget.TTFTTimeoutMs` to `relay/channel/doFallbackStreamRequest` and the fallback management form.
 
 ### 3. Contracts
 
 Values are 0–600000 milliseconds; absent/zero disables the explicit startup deadline. The deadline includes response headers and waits past comments, empty assistant-role deltas and Responses startup metadata. Text, reasoning, tool calls, usage and finish events release the buffered bytes unchanged and stop the timer. SSE multiline data is joined for classification. Buffering is limited to 4 MiB and retains the configured stream read-idle timeout. Only the current upstream context is canceled; the client context remains usable by the next target. Suppress downstream keepalive until startup completes. Non-streaming requests and requests without a fallback plan retain their existing request path.
+
+`/channels/model-fallback` is the super-administrator management page immediately after Channels in the main sidebar; the old `/system-settings/request-policies/model-fallback` URL redirects there. Reuse `SettingsPageFrame` and `MultiSelect`. Fetch all channel-list pages, show/search names, retain disabled or unavailable selected IDs, and save numeric `channel_ids`. Empty selection omits `channel_ids` and restores unrestricted routing within the target group. Failed channel loading disables selectors and offers retry without clearing selections. Draft keys remain stable during edits/reordering and never enter saved rules. The shared multiselect maps values to labels with `itemToStringLabel`, so searching names works when values are numeric ID strings.
 
 ### 4. Validation & Error Matrix
 
@@ -90,6 +92,8 @@ Good: a primary sends only an empty assistant role, times out after 5000 ms, the
 ### 6. Tests Required
 
 `relay/channel/api_request_test.go` covers header/body/comment/role/Responses timeouts, zero-TTFT read-idle expiry, startup errors and multiline errors, cancellation, output kinds, exact byte replay and generation beyond the startup deadline. Use fake time for unit tests. Extend existing fallback-plan and setting/form tests to verify target-specific values survive resolution and serialization. Gateway integration must cover ordered HTTP/error-stream fallback, real 5s/10s deadlines, alias masking, client cancellation and no switching after output.
+
+`web/src/features/channels/model-fallback/__tests__/channel-selection.test.tsx` verifies paginated name search, numeric saved IDs, preserved TTFT/disabled/missing selections, empty selection, keyboard access, load failure/retry and stable edit focus. Policy/sidebar tests cover legacy redirects, menu order and shared channel visibility. Verify desktop/mobile layouts and long names in a browser.
 
 ### 7. Wrong vs Correct
 

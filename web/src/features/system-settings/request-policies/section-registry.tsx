@@ -19,7 +19,6 @@ For commercial licensing, please contact support@quantumnous.com
 import { createSectionRegistry } from '../utils/section-registry'
 import { ChannelHealthSection } from './channel-health-section'
 import type { RequestPolicySettings } from './defaults'
-import { ModelFallbackSection } from './model-fallback-section'
 import { RoutingPolicySection } from './routing-section'
 
 const POLICY_SECTIONS = [
@@ -27,11 +26,6 @@ const POLICY_SECTIONS = [
     id: 'routing',
     titleKey: 'Sessions and retries',
     build: () => <RoutingPolicySection />,
-  },
-  {
-    id: 'model-fallback',
-    titleKey: 'Model fallback',
-    build: () => <ModelFallbackSection />,
   },
   {
     id: 'health',

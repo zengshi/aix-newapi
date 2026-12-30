@@ -25,6 +25,9 @@ export const Route = createFileRoute(
   '/_authenticated/system-settings/request-policies/$section'
 )({
   beforeLoad: ({ params }) => {
+    if (params.section === 'model-fallback') {
+      throw redirect({ to: '/channels/model-fallback', replace: true })
+    }
     // Sensitive words are a request processing instance now.
     if (params.section === 'filtering') {
       throw redirect({ to: '/request-processing', replace: true })

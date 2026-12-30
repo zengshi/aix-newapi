@@ -295,6 +295,7 @@ export function MultiSelect(props: MultiSelectProps) {
     <Combobox
       multiple
       items={items}
+      itemToStringLabel={(value) => labelMap.get(value) ?? value}
       value={props.selected}
       onValueChange={handleValueChange}
       inputValue={inputValue}
@@ -331,7 +332,7 @@ export function MultiSelect(props: MultiSelectProps) {
                   const hint = hintMap.get(value)
                   const icon = iconMap.get(value)
                   return (
-                    <ComboboxChip key={value}>
+                    <ComboboxChip key={value} className='max-w-full min-w-0'>
                       {icon && (
                         <span
                           aria-hidden='true'

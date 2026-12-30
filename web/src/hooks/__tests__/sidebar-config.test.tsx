@@ -320,3 +320,37 @@ describe('model pricing badge', () => {
     expect(badgedEntries()).toHaveLength(0)
   })
 })
+
+describe('model fallback sidebar entry', () => {
+  it('appears immediately after Channels and is the only selected link on its page', () => {
+    const { result } = sidebarFor()
+    const items = result.current.flatMap((group) => group.items)
+    const index = items.findIndex((item) => item.title === 'Channels')
+    expect(index).toBeGreaterThanOrEqual(0)
+    expect(items[index + 1]).toMatchObject({
+      title: 'Model fallback',
+      url: '/channels/model-fallback',
+      requiredRole: ROLE.SUPER_ADMIN,
+    })
+    expect(
+      items
+        .filter((item) => checkIsActive('/channels/model-fallback', item))
+        .map((item) => item.title)
+    ).toEqual(['Model fallback'])
+  })
+
+  it.each([
+    [{ admin: { enabled: true, channel: false } }, undefined],
+    [undefined, { admin: { enabled: true, channel: false } }],
+  ])(
+    'follows the existing channel visibility setting (%j, %j)',
+    (admin, user) => {
+      const { result } = sidebarFor(admin, user)
+      const titles = result.current
+        .flatMap((group) => group.items)
+        .map((item) => item.title)
+      expect(titles).not.toContain('Channels')
+      expect(titles).not.toContain('Model fallback')
+    }
+  )
+})

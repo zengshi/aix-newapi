@@ -79,6 +79,10 @@ async function renderPolicies(path: string) {
     policyRoute,
     createRoute({
       getParentRoute: () => authenticated,
+      path: '/channels/model-fallback',
+    }),
+    createRoute({
+      getParentRoute: () => authenticated,
       path: '/system-settings/request-policies/',
       beforeLoad: PolicyIndexRoute.options.beforeLoad as () => void,
     }),
@@ -326,6 +330,16 @@ describe('request policy settings', () => {
       )
     }
   )
+
+  it('legacy model fallback bookmarks redirect to the Channels page', async () => {
+    const router = await renderPolicies(
+      '/system-settings/request-policies/model-fallback'
+    )
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe('/channels/model-fallback')
+    )
+    expect(api.patch).not.toHaveBeenCalled()
+  })
 
   it.each([
     ['/system-settings/models/channel-affinity', 'routing'],

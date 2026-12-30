@@ -19,7 +19,7 @@ For commercial licensing, please contact support@quantumnous.com
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { MultiSelect } from '@/components/multi-select'
 
@@ -50,6 +50,27 @@ function Fixture(props: {
 }
 
 describe('multi-select batch paste', () => {
+  it('searches friendly labels while retaining the underlying selected values', async () => {
+    const user = userEvent.setup()
+    const onChange = vi.fn()
+    render(
+      <MultiSelect
+        options={[
+          { value: '54', label: 'cn-primary' },
+          { value: '56', label: 'cn-backup' },
+        ]}
+        selected={[]}
+        onChange={onChange}
+      />
+    )
+
+    await user.type(screen.getByRole('combobox'), 'backup')
+    expect(screen.queryByRole('option', { name: 'cn-primary' })).toBeNull()
+    await user.click(screen.getByRole('option', { name: 'cn-backup' }))
+
+    expect(onChange).toHaveBeenCalledWith(['56'])
+  })
+
   it.each(['a,b,c', 'a，b，c', 'a\nb\nc', 'a\r\nb\r\nc'])(
     'adds every pasted value including the final item without a trailing separator: %j',
     async (text) => {

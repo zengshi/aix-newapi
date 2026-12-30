@@ -26,7 +26,7 @@ import {
   ShieldCheck,
   Trash2,
 } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
@@ -38,8 +38,17 @@ import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
+import { FallbackChannelSelector } from '@/features/channels/model-fallback/channel-selector'
+import { useFallbackChannels } from '@/features/channels/model-fallback/use-fallback-channels'
 
 import { SettingsCard } from '../components/settings-card'
 import {
@@ -56,13 +65,35 @@ import {
   type ModelFallbackFormState,
   type ModelFallbackRule,
   type ModelFallbackTarget,
-  parseChannelIdCsv,
   parseCsvList,
   parseModelFallbackOptions,
   serializeModelFallbackOptions,
   validateModelFallbackState,
 } from './model-fallback-form'
 import { useSavePolicy } from './use-save-policy'
+
+type FallbackTargetDraft = ModelFallbackTarget & { draftKey: string }
+type FallbackRuleDraft = Omit<ModelFallbackRule, 'targets'> & {
+  draftKey: string
+  targets: FallbackTargetDraft[]
+}
+type FallbackDraft = Omit<ModelFallbackFormState, 'rules'> & {
+  rules: FallbackRuleDraft[]
+}
+
+function createFallbackDraft(state: ModelFallbackFormState): FallbackDraft {
+  return {
+    ...state,
+    rules: state.rules.map((rule) => ({
+      ...rule,
+      draftKey: crypto.randomUUID(),
+      targets: rule.targets.map((target) => ({
+        ...target,
+        draftKey: crypto.randomUUID(),
+      })),
+    })),
+  }
+}
 
 export function ModelFallbackSection() {
   const { t } = useTranslation()
@@ -71,6 +102,7 @@ export function ModelFallbackSection() {
     queryFn: getPolicyConfig,
     staleTime: Infinity,
   })
+  const channels = useFallbackChannels()
   if (query.isPending) return <LoadingState />
   if (query.isError) {
     return (
@@ -80,18 +112,34 @@ export function ModelFallbackSection() {
       />
     )
   }
-  return <ModelFallbackEditor config={query.data} />
+  return (
+    <ModelFallbackEditor
+      key={JSON.stringify(query.data.options)}
+      config={query.data}
+      channels={channels}
+    />
+  )
 }
 
-function ModelFallbackEditor(props: { config: PolicyConfig }) {
+function ModelFallbackEditor(props: {
+  config: PolicyConfig
+  channels: ReturnType<typeof useFallbackChannels>
+}) {
   const { t } = useTranslation()
   const mutation = useSavePolicy()
+  const conditions = [
+    { value: '', label: t('Any error') },
+    { value: 'rate_limit', label: t('Rate limit (429)') },
+    { value: 'timeout', label: t('Timeout') },
+    { value: 'no_channel', label: t('No available channel') },
+    { value: 'context_length', label: t('Context length exceeded') },
+  ]
   const initialState = useMemo(
     () => parseModelFallbackOptions(props.config.options),
     [props.config.options]
   )
 
-  const [state, setState] = useState<ModelFallbackFormState>(initialState)
+  const [state, setState] = useState(() => createFallbackDraft(initialState))
   const [jsonMode, setJsonMode] = useState(false)
   const [rawJson, setRawJson] = useState(() =>
     JSON.stringify(cleanRulesForPayload(initialState.rules), null, 2)
@@ -107,16 +155,9 @@ function ModelFallbackEditor(props: { config: PolicyConfig }) {
   )
   const isDirty = serializedCurrent !== serializedInitial
 
-  useEffect(() => {
-    setState(initialState)
-    setRawJson(
-      JSON.stringify(cleanRulesForPayload(initialState.rules), null, 2)
-    )
-  }, [initialState])
-
   const updateRule = (
     ruleIndex: number,
-    updater: (rule: ModelFallbackRule) => ModelFallbackRule
+    updater: (rule: FallbackRuleDraft) => FallbackRuleDraft
   ) => {
     setState((prev) => ({
       ...prev,
@@ -134,7 +175,13 @@ function ModelFallbackEditor(props: { config: PolicyConfig }) {
   const addRule = () => {
     setState((prev) => ({
       ...prev,
-      rules: [...prev.rules, createEmptyFallbackRule(prev.rules.length + 1)],
+      rules: [
+        ...prev.rules,
+        ...createFallbackDraft({
+          ...prev,
+          rules: [createEmptyFallbackRule(prev.rules.length + 1)],
+        }).rules,
+      ],
     }))
   }
 
@@ -177,7 +224,9 @@ function ModelFallbackEditor(props: { config: PolicyConfig }) {
         ...props.config.options,
         'model_fallback_setting.rules': JSON.stringify(parsed),
       })
-      setState((prev) => ({ ...prev, rules: hydrated.rules }))
+      setState((prev) =>
+        createFallbackDraft({ ...prev, rules: hydrated.rules })
+      )
       setJsonMode(false)
     } catch {
       toast.error(t('Invalid rules JSON format'))
@@ -185,7 +234,7 @@ function ModelFallbackEditor(props: { config: PolicyConfig }) {
   }
 
   const handleReset = () => {
-    setState(initialState)
+    setState(createFallbackDraft(initialState))
     setRawJson(
       JSON.stringify(cleanRulesForPayload(initialState.rules), null, 2)
     )
@@ -205,7 +254,7 @@ function ModelFallbackEditor(props: { config: PolicyConfig }) {
           ...props.config.options,
           'model_fallback_setting.rules': JSON.stringify(parsed),
         })
-        nextState = { ...state, rules: hydrated.rules }
+        nextState = createFallbackDraft({ ...state, rules: hydrated.rules })
         setState(nextState)
       } catch {
         toast.error(t('Invalid rules JSON format'))
@@ -233,6 +282,13 @@ function ModelFallbackEditor(props: { config: PolicyConfig }) {
           )}
         </AlertDescription>
       </Alert>
+
+      {props.channels.isError && (
+        <ErrorState
+          title={t('Failed to fetch channels. Please try again later')}
+          onRetry={() => void props.channels.refetch()}
+        />
+      )}
 
       <SettingsCard
         title={t('Hidden model fallback')}
@@ -361,7 +417,7 @@ function ModelFallbackEditor(props: { config: PolicyConfig }) {
             </div>
           </div>
 
-          {jsonMode ? (
+          {jsonMode && (
             <div className='space-y-2'>
               <Textarea
                 rows={16}
@@ -376,17 +432,19 @@ function ModelFallbackEditor(props: { config: PolicyConfig }) {
                 )}
               </p>
             </div>
-          ) : state.rules.length === 0 ? (
+          )}
+          {!jsonMode && state.rules.length === 0 && (
             <div className='border-border text-muted-foreground rounded-xl border border-dashed p-6 text-center text-sm'>
               {t(
                 'No hidden fallback rules configured yet. Add a rule to define ordered backup models for critical endpoints.'
               )}
             </div>
-          ) : (
+          )}
+          {!jsonMode && state.rules.length > 0 && (
             <div className='space-y-4'>
               {state.rules.map((rule, ruleIndex) => (
                 <div
-                  key={`${ruleIndex}-${rule.name}`}
+                  key={rule.draftKey}
                   className='border-border bg-muted/10 space-y-4 rounded-xl border p-4'
                 >
                   <div className='flex flex-wrap items-center justify-between gap-2'>
@@ -421,8 +479,11 @@ function ModelFallbackEditor(props: { config: PolicyConfig }) {
 
                   <div className='grid gap-4 md:grid-cols-3'>
                     <div className='space-y-1.5'>
-                      <Label>{t('Rule name')}</Label>
+                      <Label htmlFor={`${rule.draftKey}-name`}>
+                        {t('Rule name')}
+                      </Label>
                       <Input
+                        id={`${rule.draftKey}-name`}
                         value={rule.name}
                         onChange={(e) =>
                           updateRule(ruleIndex, (r) => ({
@@ -556,7 +617,10 @@ function ModelFallbackEditor(props: { config: PolicyConfig }) {
                             ...r,
                             targets: [
                               ...r.targets,
-                              createEmptyFallbackTarget(),
+                              {
+                                ...createEmptyFallbackTarget(),
+                                draftKey: crypto.randomUUID(),
+                              },
                             ],
                           }))
                         }
@@ -569,7 +633,7 @@ function ModelFallbackEditor(props: { config: PolicyConfig }) {
                     <div className='space-y-2'>
                       {rule.targets.map((target, targetIndex) => (
                         <div
-                          key={targetIndex}
+                          key={target.draftKey}
                           className='bg-background border-border grid items-start gap-2 rounded-lg border p-3 md:grid-cols-6 xl:grid-cols-12'
                         >
                           <div className='space-y-1 md:col-span-3'>
@@ -600,21 +664,32 @@ function ModelFallbackEditor(props: { config: PolicyConfig }) {
                               placeholder={t('Keep original')}
                             />
                           </div>
-                          <div className='space-y-1 md:col-span-2'>
-                            <Label className='text-xs'>
-                              {t('Channel IDs')}
+                          <div className='min-w-0 space-y-1 md:col-span-2'>
+                            <Label
+                              className='text-xs'
+                              htmlFor={`${target.draftKey}-channels`}
+                            >
+                              {t('Channels')}
                             </Label>
-                            <Input
-                              value={(target.channel_ids ?? []).join(',')}
-                              onChange={(e) =>
+                            <FallbackChannelSelector
+                              id={`${target.draftKey}-channels`}
+                              channels={props.channels.data}
+                              selected={target.channel_ids ?? []}
+                              disabled={
+                                props.channels.isPending ||
+                                props.channels.isError
+                              }
+                              onChange={(ids) =>
                                 updateTarget(ruleIndex, targetIndex, {
-                                  channel_ids: parseChannelIdCsv(
-                                    e.target.value
-                                  ),
+                                  channel_ids: ids,
                                 })
                               }
-                              placeholder='1,2'
                             />
+                            <p className='text-muted-foreground text-xs'>
+                              {t(
+                                'Leave empty to use any available channel in the target group.'
+                              )}
+                            </p>
                           </div>
                           <div className='space-y-1 md:col-span-1'>
                             <Label className='text-xs'>{t('Retries')}</Label>
@@ -635,28 +710,32 @@ function ModelFallbackEditor(props: { config: PolicyConfig }) {
                           </div>
                           <div className='space-y-1 md:col-span-2'>
                             <Label className='text-xs'>{t('Condition')}</Label>
-                            <select
+                            <Select
+                              items={conditions}
                               value={target.condition ?? ''}
-                              onChange={(e) =>
+                              onValueChange={(value) =>
                                 updateTarget(ruleIndex, targetIndex, {
-                                  condition: e.target
-                                    .value as ModelFallbackCondition,
+                                  condition: value as ModelFallbackCondition,
                                 })
                               }
-                              className='border-input bg-background flex h-9 w-full rounded-md border px-2 text-xs'
                             >
-                              <option value=''>{t('Any error')}</option>
-                              <option value='rate_limit'>
-                                {t('Rate limit (429)')}
-                              </option>
-                              <option value='timeout'>{t('Timeout')}</option>
-                              <option value='no_channel'>
-                                {t('No available channel')}
-                              </option>
-                              <option value='context_length'>
-                                {t('Context length exceeded')}
-                              </option>
-                            </select>
+                              <SelectTrigger
+                                className='w-full'
+                                aria-label={t('Condition')}
+                              >
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {conditions.map((condition) => (
+                                  <SelectItem
+                                    key={condition.value}
+                                    value={condition.value}
+                                  >
+                                    {condition.label}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
                           </div>
                           <div className='space-y-1 md:col-span-2'>
                             <Label className='text-xs'>

@@ -29,6 +29,7 @@ import {
   MessageSquare,
   PlugZap,
   Radio,
+  Route,
   ServerCog,
   Settings,
   ShieldCheck,
@@ -137,6 +138,12 @@ export function useSidebarData(badges: SidebarBadges = {}): SidebarData {
             title: t('Channels'),
             url: '/channels',
             icon: Radio,
+          },
+          {
+            title: t('Model fallback'),
+            url: '/channels/model-fallback',
+            icon: Route,
+            requiredRole: ROLE.SUPER_ADMIN,
           },
           {
             title: t('Models'),
