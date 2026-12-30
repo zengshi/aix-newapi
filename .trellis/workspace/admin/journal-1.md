@@ -281,3 +281,37 @@ Deployed separate model-pricing and native administrator pricing pages, using Ne
 ### Status
 
 [OK] **Completed**
+
+
+## Session 9: Refine public model pricing display
+<!-- trellis-session: v=2 fp=4262b85b50deb376 -->
+
+**Date**: 2026-12-30
+**Task**: Refine public model pricing display
+**Branch**: `main`
+
+### Summary
+
+Deployed vendor logos, four-decimal prices and sourced savings; hid group multipliers and the tier/conditions column.
+
+### Main Changes
+
+- Group selector and summary display names only; group-scaled input/output/cache rates still come from New API. Preserved all tiers and units; tiny positive prices retain a nonzero indicator.
+- Reused local MIT-licensed LobeHub SVGs through the Astro VendorBadge; console ProviderBadge relies on console-specific theme/icon imports. Added MiniMax artwork from the installed icon package.
+- Official USD input/output references include source links and a 2026-12-30 verification date. Unsupported, context/time-conditional and fixed-request comparisons show a dash; cache/batch/additional conditions are excluded.
+- Published only the static pricing page, its versioned assets and MiniMax SVG. Backup: /var/backups/aixrelay/pricing-display-20261230T094048Z. Existing hashed assets retained.
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `e5fdeed0b` | feat(pricing): refine public rates and hide group multipliers |
+
+### Testing
+
+- [OK] 22 site tests passed, including group changes without visible ratios, four-decimal and nonzero formatting, source-based discounts, missing references and no false 100% savings. Astro check/TypeScript, affected lint and formatting passed; production build passed.
+- [OK] Playwright verified local and production assets, then actual production APIs at desktop 1440px and mobile 390px: 21 models and loaded logos, hidden group ratio/tier column, actual rounded rates and savings, search, horizontal table scrolling without document overflow, and zero page errors. Published HTML and SVG match built assets; live pricing configuration and version unchanged after normalizing response order and the first-item version marker.
+
+### Status
+
+[OK] **Completed**
