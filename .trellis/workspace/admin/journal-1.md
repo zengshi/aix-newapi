@@ -383,3 +383,67 @@ Updated both homepage entry points to the five requested latest models with live
 ### Status
 
 [OK] **Completed**
+
+
+## Session 12: Guest pricing access and homepage savings
+<!-- trellis-session: v=2 fp=00aec04ef105c3dc -->
+
+**Date**: 2026-12-30
+**Task**: Guest pricing access and homepage savings
+**Branch**: `main`
+
+### Summary
+
+Removed authentication dependency from guest pricing, replaced sign-in error text in seven languages, added homepage official savings and deployed verified static pages.
+
+### Main Changes
+
+Deployed static pages from c5cdc1633 to the existing Nginx mounts. Copied new hashed assets first and atomically replaced all 11 generated Astro HTML entry points plus the legacy /stc/index.html. Older hashed assets were retained. No gateway rebuild, container restart or database changes.
+
+Rollback backup: /var/backups/aixrelay/public-pricing-guests-20261230T140757Z (site-dist/, legacy-home-index.html, deployment.json). SHA-256 checks matched all deployed HTML/assets; fetched production /, /stc/ and /model-pricing matched the local build exactly.
+
+## Bug Analysis: public prices depended on authentication recovery
+
+### 1. Root Cause Category
+- Category: E (implicit assumption), B (cross-layer contract), D (test coverage gap).
+- Public /api/pricing already accepted anonymous requests, but the site awaited refresh success before displaying rates. Refresh 403/503 therefore suppressed available public data. The homepage also lacked a savings column.
+
+### 2. Why Earlier Behavior Failed
+The previous test contract explicitly expected temporary refresh failures to hide public prices. Fresh-browser happy paths did not exercise a working public pricing API together with failed authentication recovery. Editing only the error text would have retained the data dependency.
+
+### 3. Prevention Mechanisms
+| Priority | Mechanism | Action | Status |
+| --- | --- | --- | --- |
+| P0 | Request separation | Direct anonymous omit-credentials/no-store public fetch; hintless guests skip refresh and authentication locks | Done |
+| P0 | Explicit fallback | Failed optional recovery displays public prices with viewer=null, no administrative link | Done |
+| P0 | Regression cases | Guest, refresh 401/403/503, malformed account/pricing response, lock rejection, public HTTP/business/JSON failures | Done |
+| P1 | Shared computation | Homepage savings use the directory's group-scaled pricing and official reference helper | Done |
+| P1 | Spec | Updated shared-domain pricing contracts and error matrix; this repository has no src/templates/markdown/spec mirror | Done |
+
+### 4. Systematic Expansion
+Both actual homepage paths (/, /stc/) and /model-pricing were checked. The public directory preserves valid account-specific rates and administrative navigation only after server-confirmed recovery; server route guards remain authoritative. The new homepage column uses the existing directory formatting and savings computation, and its mobile region is labeled and keyboard-scrollable. Existing shared pricing components and pure console billing readers are reused; no replacement component system was added.
+
+### 5. Knowledge Capture
+Updated .trellis/spec/backend/quality-guidelines.md and existing pricing regression tests. No unrelated active task was archived.
+
+## Security scope and validation
+Applied OWASP Authentication and Session Management Cheat Sheets to the optional session-recovery boundary: the session hint remains an optimization, role/access decisions remain server-controlled, refreshed tokens stay in memory, guest requests omit credentials and Authorization, invalid recovery cannot establish administrative visibility or expose private rates, and no credentials were logged. Existing applicable authorization/session controls are described in the pricing spec (ASVS 5.0.0); this change does not claim whole-application ASVS compliance or change server session expiry, rotation or revocation.
+
+## Verification
+- Bun site tests: 31 passed, 271 assertions, no failures.
+- Affected-file oxlint and oxfmt checks passed; git diff --check passed.
+- site bun run check passed (0 errors/warnings; one pre-existing StatusMonitor async-conversion hint); site bun run build passed (11 generated routes).
+- Local and production Playwright: desktop 1440 and mobile 390; root and embedded homepage exact five model rates and official savings; directory rates matched; keyboard scrolling and document overflow checked.
+- Local and production Playwright: all seven languages at both widths, metadata, preferences, reload and cross-tab switching; MiniMax tier references and HY negative savings labels preserved.
+- Production Playwright used the real public pricing API for six session scenarios: no session (zero refresh requests), forced refresh 401/403/503, refresh network failure and lock rejection. Each scenario showed exact public prices on all three paths with no administrative link or old sign-in error. Forced failures were browser-intercepted only. No browser page exceptions.
+
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `c5cdc1633` | fix(pricing): allow guest viewing and show homepage savings |
+
+### Status
+
+[OK] **Completed**
