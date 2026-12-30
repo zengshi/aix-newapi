@@ -298,8 +298,11 @@ export function FallbackRuleForm(props: {
                 />
               </div>
               <div className='space-y-1'>
-                <Label className='text-xs'>{t('Target group')}</Label>
+                <Label className='text-xs' htmlFor={`${target.draftKey}-group`}>
+                  {t('Target group')}
+                </Label>
                 <Input
+                  id={`${target.draftKey}-group`}
                   value={target.group ?? ''}
                   onChange={(e) =>
                     updateTarget(targetIndex, {
@@ -334,8 +337,14 @@ export function FallbackRuleForm(props: {
                 </p>
               </div>
               <div className='space-y-1'>
-                <Label className='text-xs'>{t('Retries')}</Label>
+                <Label
+                  className='text-xs'
+                  htmlFor={`${target.draftKey}-retries`}
+                >
+                  {t('Retries')}
+                </Label>
                 <Input
+                  id={`${target.draftKey}-retries`}
                   type='number'
                   min={0}
                   max={20}

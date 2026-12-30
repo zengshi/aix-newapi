@@ -174,6 +174,12 @@ describe('fallback channel selection', () => {
     expect(screen.getByText('cn-backup')).toBeInTheDocument()
     expect(screen.queryByText('Channel IDs')).toBeNull()
     expect(
+      screen.getAllByRole('textbox', { name: 'Target group' })
+    ).toHaveLength(2)
+    expect(screen.getAllByRole('spinbutton', { name: 'Retries' })).toHaveLength(
+      2
+    )
+    expect(
       screen.getAllByRole('combobox', { name: 'Condition' })[0]
     ).toHaveTextContent('Any error')
 
