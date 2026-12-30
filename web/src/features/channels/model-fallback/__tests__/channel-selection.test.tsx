@@ -107,9 +107,65 @@ afterEach(() => {
 })
 
 describe('fallback channel selection', () => {
+  it('starts with a rule list and opens details and topology only for the selected rule', async () => {
+    const rules = JSON.parse(options['model_fallback_setting.rules'])
+    rules.push({
+      ...rules[0],
+      name: 'other-chain',
+      match_models: ['other-model'],
+    })
+    options['model_fallback_setting.rules'] = JSON.stringify(rules)
+    const user = userEvent.setup()
+    renderPage()
+    const trigger = await screen.findByRole('button', {
+      name: 'existing-chain',
+    })
+    expect(screen.queryByRole('textbox', { name: 'Rule name' })).toBeNull()
+    expect(
+      screen.queryByRole('region', { name: 'Routing topology' })
+    ).toBeNull()
+    expect(screen.getByRole('button', { name: 'other-chain' })).toBeVisible()
+    trigger.focus()
+    await user.keyboard('{Enter}')
+    const drawer = await screen.findByRole('dialog', { name: 'existing-chain' })
+    expect(
+      within(drawer).getByRole('textbox', { name: 'Rule name' })
+    ).toHaveValue('existing-chain')
+    await user.click(
+      within(drawer).getByRole('tab', { name: 'Routing topology' })
+    )
+    const graph = await within(drawer).findByRole('region', {
+      name: 'Routing topology',
+    })
+    expect(within(graph).queryByText('other-model')).toBeNull()
+    expect(
+      within(drawer).queryByRole('combobox', { name: 'Rule name' })
+    ).toBeNull()
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(trigger).toHaveFocus()
+    expect(
+      screen.queryByRole('region', { name: 'Routing topology' })
+    ).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'other-chain' }))
+    expect(
+      await screen.findByRole('dialog', { name: 'other-chain' })
+    ).toBeVisible()
+    expect(screen.getByRole('textbox', { name: 'Rule name' })).toHaveValue(
+      'other-chain'
+    )
+    await user.click(screen.getByRole('tab', { name: 'Routing topology' }))
+    expect(
+      await screen.findByRole('textbox', { name: 'Requested model' })
+    ).toHaveValue('other-model')
+  })
+
   it('shows channel names, searches names across pages, and saves numeric IDs', async () => {
     const user = userEvent.setup()
     renderPage()
+    await user.click(
+      await screen.findByRole('button', { name: 'existing-chain' })
+    )
     const inputs = await screen.findAllByRole('combobox', {
       name: 'Search channels by name',
     })
@@ -140,12 +196,158 @@ describe('fallback channel selection', () => {
     expect(options['model_fallback_setting.rules']).not.toContain('draftKey')
   })
 
+  it('keeps edited drafts when closing, searches them and resets without saving', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await user.click(
+      await screen.findByRole('button', { name: 'existing-chain' })
+    )
+    const name = screen.getByRole('textbox', { name: 'Rule name' })
+    await user.type(name, '-draft')
+    await user.click(screen.getByRole('button', { name: 'Close' }))
+    expect(
+      screen.getByRole('button', { name: 'existing-chain-draft' })
+    ).toBeVisible()
+    const search = screen.getByRole('textbox', { name: 'Search rules...' })
+    await user.type(search, 'missing-rule')
+    expect(
+      screen.queryByRole('button', { name: 'existing-chain-draft' })
+    ).toBeNull()
+    expect(screen.getByText('No matching items')).toBeVisible()
+    await user.clear(search)
+    await user.click(
+      screen.getByRole('button', { name: 'existing-chain-draft' })
+    )
+    expect(screen.getByRole('textbox', { name: 'Rule name' })).toHaveValue(
+      'existing-chain-draft'
+    )
+    await user.click(screen.getByRole('button', { name: 'Close' }))
+    await user.click(screen.getByRole('button', { name: 'Reset' }))
+    expect(screen.getByRole('button', { name: 'existing-chain' })).toBeVisible()
+    expect(api.patch).not.toHaveBeenCalled()
+  })
+
+  it('adds a rule in its drawer and saves the new rule without changing existing targets', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await user.click(
+      await screen.findByRole('button', { name: 'Add fallback rule' })
+    )
+    const drawer = screen.getByRole('dialog', { name: 'fallback-rule-2' })
+    await user.type(
+      within(drawer).getByRole('textbox', {
+        name: 'Match models (comma separated)',
+      }),
+      'new-model'
+    )
+    await user.type(
+      within(drawer).getByRole('textbox', { name: 'Target model #1' }),
+      'backup-model'
+    )
+    await user.click(
+      within(drawer).getByRole('button', { name: 'Save Changes' })
+    )
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(
+      screen.getByRole('button', { name: 'fallback-rule-2' })
+    ).toBeVisible()
+    const rules = JSON.parse(options['model_fallback_setting.rules'])
+    expect(rules).toHaveLength(2)
+    expect(rules[0].targets[0]).toMatchObject({
+      channel_ids: [54],
+      ttft_timeout_ms: 5000,
+      retry_budget: 0,
+    })
+    expect(rules[1]).toMatchObject({
+      name: 'fallback-rule-2',
+      match_models: ['new-model'],
+      targets: [{ model: 'backup-model', retry_budget: 1 }],
+    })
+  })
+
+  it('round-trips drawer drafts through JSON and opens the correct rule after JSON reordering', async () => {
+    const rules = JSON.parse(options['model_fallback_setting.rules'])
+    rules.push({
+      ...rules[0],
+      name: 'other-chain',
+      match_models: ['other-model'],
+    })
+    options['model_fallback_setting.rules'] = JSON.stringify(rules)
+    const user = userEvent.setup()
+    renderPage()
+    await user.click(
+      await screen.findByRole('button', { name: 'existing-chain' })
+    )
+    await user.type(
+      screen.getByRole('textbox', { name: 'Rule name' }),
+      '-draft'
+    )
+    await user.click(screen.getByRole('button', { name: 'Close' }))
+    await user.click(screen.getByRole('button', { name: 'JSON editor' }))
+    const json = screen.getByRole('textbox', { name: 'JSON editor' })
+    const draft = JSON.parse((json as HTMLTextAreaElement).value)
+    expect(draft[0].name).toBe('existing-chain-draft')
+    expect(draft[0].targets[0]).toMatchObject({
+      channel_ids: [54],
+      ttft_timeout_ms: 5000,
+    })
+    await user.clear(json)
+    await user.paste(JSON.stringify(draft.reverse()))
+    await user.click(screen.getByRole('button', { name: 'Visual editor' }))
+    await user.click(
+      screen.getByRole('button', { name: 'existing-chain-draft' })
+    )
+    expect(
+      screen.getByRole('textbox', { name: 'Match models (comma separated)' })
+    ).toHaveValue('gpt-4o')
+    await user.click(screen.getByRole('button', { name: 'Save Changes' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(
+      JSON.parse(options['model_fallback_setting.rules']).map(
+        (rule: { name: string }) => rule.name
+      )
+    ).toEqual(['other-chain', 'existing-chain-draft'])
+  })
+
+  it('removes only the selected rule and preserves unsaved drafts after a save failure', async () => {
+    const rules = JSON.parse(options['model_fallback_setting.rules'])
+    rules.unshift({ ...rules[0], name: 'keep-chain', enabled: false })
+    options['model_fallback_setting.rules'] = JSON.stringify(rules)
+    const user = userEvent.setup()
+    renderPage()
+    await user.click(
+      await screen.findByRole('button', { name: 'existing-chain' })
+    )
+    await user.click(screen.getByRole('button', { name: 'Delete' }))
+    expect(screen.queryByRole('button', { name: 'existing-chain' })).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'keep-chain' }))
+    const name = screen.getByRole('textbox', { name: 'Rule name' })
+    await user.type(name, '-draft')
+    vi.mocked(api.patch).mockRejectedValueOnce(new Error('Save unavailable'))
+    await user.click(screen.getByRole('button', { name: 'Save Changes' }))
+    await waitFor(() => expect(api.patch).toHaveBeenCalledOnce())
+    expect(
+      screen.getByRole('dialog', { name: 'keep-chain-draft' })
+    ).toBeVisible()
+    expect(name).toHaveValue('keep-chain-draft')
+    expect(JSON.parse(options['model_fallback_setting.rules'])).toHaveLength(2)
+    await user.click(screen.getByRole('button', { name: 'Save Changes' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(JSON.parse(options['model_fallback_setting.rules'])).toMatchObject([
+      { name: 'keep-chain-draft', enabled: false },
+    ])
+  })
+
   it('previews the ordered route and updates channel names and startup deadlines while editing', async () => {
     const consoleError = vi
       .spyOn(console, 'error')
       .mockImplementation(() => undefined)
     const user = userEvent.setup()
     renderPage()
+    await user.click(
+      await screen.findByRole('button', { name: 'existing-chain' })
+    )
+    await user.click(screen.getByRole('tab', { name: 'Routing topology' }))
     const graph = await screen.findByRole('region', {
       name: 'Routing topology',
     })
@@ -164,26 +366,32 @@ describe('fallback channel selection', () => {
     expect(
       within(graph).getByText('Channels: cn-backup (Disabled)')
     ).toBeInTheDocument()
+    await user.click(screen.getByRole('tab', { name: 'Details' }))
     const timeout = screen.getAllByRole('spinbutton', {
       name: 'First-token timeout (ms)',
     })[0]
     await user.clear(timeout)
     await user.type(timeout, '8000')
+    await user.click(screen.getByRole('tab', { name: 'Routing topology' }))
+    const updatedGraph = await screen.findByRole('region', {
+      name: 'Routing topology',
+    })
     expect(
-      within(graph).getByText('First-token timeout (ms): 8000')
+      within(updatedGraph).getByText('First-token timeout (ms): 8000')
     ).toBeInTheDocument()
     const model = screen.getByRole('textbox', { name: 'Requested model' })
     await user.clear(model)
     await user.type(model, 'gpt-other')
     expect(
-      within(graph).getByText('Primary Model: gpt-other')
+      within(updatedGraph).getByText('Primary Model: gpt-other')
     ).toBeInTheDocument()
     expect(
-      within(graph).getByText('Target model #2: gpt-4o')
+      within(updatedGraph).getByText('Target model #2: gpt-4o')
     ).toBeInTheDocument()
     expect(api.patch).not.toHaveBeenCalled()
     expect(consoleError).not.toHaveBeenCalled()
     consoleError.mockRestore()
+    await user.click(screen.getByRole('button', { name: 'Close' }))
     await user.click(screen.getByRole('button', { name: 'JSON editor' }))
     expect(
       screen.queryByRole('region', { name: 'Routing topology' })
@@ -196,6 +404,9 @@ describe('fallback channel selection', () => {
     options['model_fallback_setting.rules'] = JSON.stringify(rules)
     const user = userEvent.setup()
     renderPage()
+    await user.click(
+      await screen.findByRole('button', { name: 'existing-chain' })
+    )
     expect(
       await screen.findByText('Unavailable channel (999)')
     ).toBeInTheDocument()
@@ -214,6 +425,9 @@ describe('fallback channel selection', () => {
   it('clears a selection to restore unrestricted channel routing', async () => {
     const user = userEvent.setup()
     renderPage()
+    await user.click(
+      await screen.findByRole('button', { name: 'existing-chain' })
+    )
     const inputs = await screen.findAllByRole('combobox', {
       name: 'Search channels by name',
     })
@@ -235,6 +449,9 @@ describe('fallback channel selection', () => {
     failChannels = true
     const user = userEvent.setup()
     renderPage()
+    await user.click(
+      await screen.findByRole('button', { name: 'existing-chain' })
+    )
     await screen.findByText('Failed to fetch channels. Please try again later')
     const inputs = screen.getAllByRole('combobox', {
       name: 'Search channels by name',
@@ -252,6 +469,9 @@ describe('fallback channel selection', () => {
   it('keeps empty search results and disabled channels selectable by keyboard', async () => {
     const user = userEvent.setup()
     renderPage()
+    await user.click(
+      await screen.findByRole('button', { name: 'existing-chain' })
+    )
     const input = (
       await screen.findAllByRole('combobox', {
         name: 'Search channels by name',

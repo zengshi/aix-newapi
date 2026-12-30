@@ -7756,6 +7756,7 @@
     "View all currently available models": "現在利用可能なすべてのモデルを表示",
     "View all top-up records, subscription plans, and user subscriptions.": "すべてのチャージ履歴、サブスクリプションプラン、ユーザーのサブスクリプションを表示します。",
     "View all users' usage logs, statistics, and tasks.": "すべてのユーザーの利用ログ、統計、タスクを表示します。",
+    "View and edit this rule. Changes remain in the draft until you save the fallback configuration.": "このルールを確認・編集します。変更はフォールバック設定を保存するまで下書きとして保持されます。",
     "View API keys and their settings without the full key.": "API キーとその設定を表示します（完全なキーは含みません）。",
     "View API token key": "API トークンキーを表示",
     "View API token keys in batch": "API トークンキーを一括表示",

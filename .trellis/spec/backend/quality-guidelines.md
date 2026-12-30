@@ -77,6 +77,25 @@ Values are 0–600000 milliseconds; absent/zero disables the explicit startup de
 
 `/channels/model-fallback` is the super-administrator management page immediately after Channels in the main sidebar; the old `/system-settings/request-policies/model-fallback` URL redirects there. Reuse `SettingsPageFrame` and `MultiSelect`. Fetch all channel-list pages, show/search names, retain disabled or unavailable selected IDs, and save numeric `channel_ids`. Empty selection omits `channel_ids` and restores unrestricted routing within the target group. Failed channel loading disables selectors and offers retry without clearing selections. Draft keys remain stable during edits/reordering and never enter saved rules. The shared multiselect maps values to labels with `itemToStringLabel`, so searching names works when values are numeric ID strings.
 
+Present fallback rules as a searchable `StaticDataTable` of name, status,
+priority, matched models/groups and ordered target count. Clicking a row or
+activating its named button opens that rule in the shared `Sheet` side drawer;
+use stable draft keys for selection, independently of filtered/JSON array
+positions. Keep global defaults and the batch JSON editor on the page. New
+rules open directly in the drawer. Close/Escape retains unsaved drafts and
+returns focus to the originating button; reset restores persisted settings.
+Saving from either the page or drawer uses the existing whole-configuration
+validation and mutation. Failed saves preserve drafts for retry. Deletion
+removes only the selected draft and takes effect after saving.
+
+The drawer uses the shared side-drawer layout and Tabs for Details and Routing
+topology. Reuse the existing rule form and lazy-loaded Canvas/Node graph. Pass
+the selected rule and global enabled state directly to `FallbackTopology`;
+there is no second rule selector or page-level graph. The topology tab previews
+current draft fields, including channel names, conditions, retry budgets and
+startup deadlines. Unmount the graph when closing/switching rules. Confine
+scrolling to the table and drawer body on mobile and keep footer actions visible.
+
 ### 4. Validation & Error Matrix
 
 - Negative or >600000: reject the policy; the frontend also rejects fractional values.
@@ -94,6 +113,14 @@ Good: a primary sends only an empty assistant role, times out after 5000 ms, the
 `relay/channel/api_request_test.go` covers header/body/comment/role/Responses timeouts, zero-TTFT read-idle expiry, startup errors and multiline errors, cancellation, output kinds, exact byte replay and generation beyond the startup deadline. Use fake time for unit tests. Extend existing fallback-plan and setting/form tests to verify target-specific values survive resolution and serialization. Gateway integration must cover ordered HTTP/error-stream fallback, real 5s/10s deadlines, alias masking, client cancellation and no switching after output.
 
 `web/src/features/channels/model-fallback/__tests__/channel-selection.test.tsx` verifies paginated name search, numeric saved IDs, preserved TTFT/disabled/missing selections, empty selection, keyboard access, load failure/retry and stable edit focus. Policy/sidebar tests cover legacy redirects, menu order and shared channel visibility. Verify desktop/mobile layouts and long names in a browser.
+
+The same suite covers list-only initial rendering, keyboard drawer opening and
+focus return, rule-scoped topology, close/reopen draft retention, rule search,
+reset, adding/deleting rules, failed save retry and JSON reorder round trips.
+Browser verification must exercise whole-row clicks, production-built assets,
+mobile drawer/body scrolling, long channel names, tab changes and translated
+details/topology labels. Use intercepted fixture API writes for browser QA;
+do not modify live fallback rules just to test a presentation change.
 
 ### 7. Wrong vs Correct
 

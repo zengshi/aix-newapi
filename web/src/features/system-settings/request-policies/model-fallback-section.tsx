@@ -17,37 +17,22 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { useQuery } from '@tanstack/react-query'
-import {
-  ArrowDown,
-  ArrowUp,
-  Code2,
-  ListChecks,
-  Plus,
-  ShieldCheck,
-  Trash2,
-} from 'lucide-react'
-import { lazy, Suspense, useMemo, useState } from 'react'
+import { Code2, ListChecks, Plus, ShieldCheck } from 'lucide-react'
+import { useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
+import { EmptyState } from '@/components/empty-state'
 import { ErrorState } from '@/components/error-state'
 import { LoadingState } from '@/components/loading-state'
 import { Alert, AlertDescription } from '@/components/ui/alert'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
-import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
-import { FallbackChannelSelector } from '@/features/channels/model-fallback/channel-selector'
+import { FallbackRuleDrawer } from '@/features/channels/model-fallback/rule-drawer'
+import type { FallbackRuleDraft } from '@/features/channels/model-fallback/rule-form'
+import { FallbackRuleList } from '@/features/channels/model-fallback/rule-list'
 import { useFallbackChannels } from '@/features/channels/model-fallback/use-fallback-channels'
 
 import { SettingsCard } from '../components/settings-card'
@@ -60,29 +45,13 @@ import { getPolicyConfig, type PolicyConfig } from './api'
 import {
   cleanRulesForPayload,
   createEmptyFallbackRule,
-  createEmptyFallbackTarget,
-  type ModelFallbackCondition,
   type ModelFallbackFormState,
-  type ModelFallbackRule,
-  type ModelFallbackTarget,
-  parseCsvList,
   parseModelFallbackOptions,
   serializeModelFallbackOptions,
   validateModelFallbackState,
 } from './model-fallback-form'
 import { useSavePolicy } from './use-save-policy'
 
-const FallbackTopology = lazy(() =>
-  import('@/features/channels/model-fallback/topology').then((module) => ({
-    default: module.FallbackTopology,
-  }))
-)
-
-type FallbackTargetDraft = ModelFallbackTarget & { draftKey: string }
-type FallbackRuleDraft = Omit<ModelFallbackRule, 'targets'> & {
-  draftKey: string
-  targets: FallbackTargetDraft[]
-}
 type FallbackDraft = Omit<ModelFallbackFormState, 'rules'> & {
   rules: FallbackRuleDraft[]
 }
@@ -133,19 +102,18 @@ function ModelFallbackEditor(props: {
 }) {
   const { t } = useTranslation()
   const mutation = useSavePolicy()
-  const conditions = [
-    { value: '', label: t('Any error') },
-    { value: 'rate_limit', label: t('Rate limit (429)') },
-    { value: 'timeout', label: t('Timeout') },
-    { value: 'no_channel', label: t('No available channel') },
-    { value: 'context_length', label: t('Context length exceeded') },
-  ]
   const initialState = useMemo(
     () => parseModelFallbackOptions(props.config.options),
     [props.config.options]
   )
 
   const [state, setState] = useState(() => createFallbackDraft(initialState))
+  const [selectedRuleKey, setSelectedRuleKey] = useState<string | null>(null)
+  const drawerTrigger = useRef<HTMLButtonElement | null>(null)
+  const selectedRuleIndex = state.rules.findIndex(
+    (rule) => rule.draftKey === selectedRuleKey
+  )
+  const selectedRule = state.rules[selectedRuleIndex] ?? null
   const [jsonMode, setJsonMode] = useState(false)
   const [rawJson, setRawJson] = useState(() =>
     JSON.stringify(cleanRulesForPayload(initialState.rules), null, 2)
@@ -178,40 +146,17 @@ function ModelFallbackEditor(props: {
     }))
   }
 
-  const addRule = () => {
-    setState((prev) => ({
-      ...prev,
-      rules: [
-        ...prev.rules,
-        ...createFallbackDraft({
-          ...prev,
-          rules: [createEmptyFallbackRule(prev.rules.length + 1)],
-        }).rules,
-      ],
-    }))
-  }
-
-  const moveTarget = (ruleIndex: number, from: number, to: number) => {
-    updateRule(ruleIndex, (rule) => {
-      if (to < 0 || to >= rule.targets.length) return rule
-      const next = [...rule.targets]
-      const [moved] = next.splice(from, 1)
-      next.splice(to, 0, moved)
-      return { ...rule, targets: next }
-    })
-  }
-
-  const updateTarget = (
-    ruleIndex: number,
-    targetIndex: number,
-    patch: Partial<ModelFallbackTarget>
-  ) => {
-    updateRule(ruleIndex, (rule) => ({
-      ...rule,
-      targets: rule.targets.map((target, idx) =>
-        idx === targetIndex ? { ...target, ...patch } : target
-      ),
-    }))
+  const addRule = (trigger: HTMLButtonElement) => {
+    const existingNames = new Set(state.rules.map((rule) => rule.name))
+    let index = state.rules.length + 1
+    while (existingNames.has(`fallback-rule-${index}`)) index++
+    const rule = createFallbackDraft({
+      ...state,
+      rules: [createEmptyFallbackRule(index)],
+    }).rules[0]
+    setState((previous) => ({ ...previous, rules: [...previous.rules, rule] }))
+    drawerTrigger.current = trigger
+    setSelectedRuleKey(rule.draftKey)
   }
 
   const toggleJsonMode = () => {
@@ -240,6 +185,7 @@ function ModelFallbackEditor(props: {
   }
 
   const handleReset = () => {
+    setSelectedRuleKey(null)
     setState(createFallbackDraft(initialState))
     setRawJson(
       JSON.stringify(cleanRulesForPayload(initialState.rules), null, 2)
@@ -275,7 +221,11 @@ function ModelFallbackEditor(props: {
     }
 
     const options = serializeModelFallbackOptions(nextState)
-    await mutation.mutateAsync(options)
+    try {
+      await mutation.mutateAsync(options)
+    } catch {
+      // The mutation reports the error; preserve the current rule draft for retry.
+    }
   }
 
   return (
@@ -289,7 +239,7 @@ function ModelFallbackEditor(props: {
         </AlertDescription>
       </Alert>
 
-      {props.channels.isError && (
+      {props.channels.isError && !selectedRule && (
         <ErrorState
           title={t('Failed to fetch channels. Please try again later')}
           onRetry={() => void props.channels.refetch()}
@@ -384,12 +334,6 @@ function ModelFallbackEditor(props: {
         </SettingsFormGrid>
       </SettingsCard>
 
-      {!jsonMode && (
-        <Suspense fallback={<LoadingState />}>
-          <FallbackTopology state={state} channels={props.channels.data} />
-        </Suspense>
-      )}
-
       <SettingsCard
         title={t('Fallback rules')}
         description={t(
@@ -421,7 +365,11 @@ function ModelFallbackEditor(props: {
                 )}
               </Button>
               {!jsonMode && (
-                <Button type='button' size='sm' onClick={addRule}>
+                <Button
+                  type='button'
+                  size='sm'
+                  onClick={(event) => addRule(event.currentTarget)}
+                >
                   <Plus className='mr-1.5 size-4' />
                   {t('Add fallback rule')}
                 </Button>
@@ -432,6 +380,7 @@ function ModelFallbackEditor(props: {
           {jsonMode && (
             <div className='space-y-2'>
               <Textarea
+                aria-label={t('JSON editor')}
                 rows={16}
                 className='font-mono text-xs'
                 value={rawJson}
@@ -446,394 +395,41 @@ function ModelFallbackEditor(props: {
             </div>
           )}
           {!jsonMode && state.rules.length === 0 && (
-            <div className='border-border text-muted-foreground rounded-xl border border-dashed p-6 text-center text-sm'>
-              {t(
+            <EmptyState
+              className='min-h-40'
+              bordered
+              description={t(
                 'No hidden fallback rules configured yet. Add a rule to define ordered backup models for critical endpoints.'
               )}
-            </div>
+            />
           )}
           {!jsonMode && state.rules.length > 0 && (
-            <div className='space-y-4'>
-              {state.rules.map((rule, ruleIndex) => (
-                <div
-                  key={rule.draftKey}
-                  className='border-border bg-muted/10 space-y-4 rounded-xl border p-4'
-                >
-                  <div className='flex flex-wrap items-center justify-between gap-2'>
-                    <div className='flex items-center gap-2'>
-                      <Switch
-                        checked={rule.enabled}
-                        onCheckedChange={(checked) =>
-                          updateRule(ruleIndex, (r) => ({
-                            ...r,
-                            enabled: checked,
-                          }))
-                        }
-                      />
-                      <Badge variant={rule.enabled ? 'default' : 'secondary'}>
-                        {rule.enabled ? t('Enabled') : t('Disabled')}
-                      </Badge>
-                      <span className='text-sm font-medium'>
-                        {rule.name || `#${ruleIndex + 1}`}
-                      </span>
-                    </div>
-                    <Button
-                      type='button'
-                      variant='ghost'
-                      size='sm'
-                      onClick={() => removeRule(ruleIndex)}
-                      className='text-destructive hover:text-destructive'
-                    >
-                      <Trash2 className='mr-1 size-4' />
-                      {t('Delete')}
-                    </Button>
-                  </div>
-
-                  <div className='grid gap-4 md:grid-cols-3'>
-                    <div className='space-y-1.5'>
-                      <Label htmlFor={`${rule.draftKey}-name`}>
-                        {t('Rule name')}
-                      </Label>
-                      <Input
-                        id={`${rule.draftKey}-name`}
-                        value={rule.name}
-                        onChange={(e) =>
-                          updateRule(ruleIndex, (r) => ({
-                            ...r,
-                            name: e.target.value,
-                          }))
-                        }
-                        placeholder='opus-hidden-backup'
-                      />
-                    </div>
-                    <div className='space-y-1.5'>
-                      <Label>{t('Match models (comma separated)')}</Label>
-                      <Input
-                        value={rule.match_models.join(', ')}
-                        onChange={(e) =>
-                          updateRule(ruleIndex, (r) => ({
-                            ...r,
-                            match_models: parseCsvList(e.target.value),
-                          }))
-                        }
-                        placeholder='claude-opus-4-6, claude-opus-*'
-                      />
-                    </div>
-                    <div className='grid grid-cols-2 gap-2'>
-                      <div className='space-y-1.5'>
-                        <Label>{t('Priority')}</Label>
-                        <Input
-                          type='number'
-                          value={rule.priority}
-                          onChange={(e) =>
-                            updateRule(ruleIndex, (r) => ({
-                              ...r,
-                              priority: Number(e.target.value) || 0,
-                            }))
-                          }
-                        />
-                      </div>
-                      <div className='space-y-1.5'>
-                        <Label>{t('Match groups')}</Label>
-                        <Input
-                          value={(rule.match_groups ?? []).join(', ')}
-                          onChange={(e) =>
-                            updateRule(ruleIndex, (r) => ({
-                              ...r,
-                              match_groups: parseCsvList(e.target.value),
-                            }))
-                          }
-                          placeholder={t('All groups')}
-                        />
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className='grid gap-3 md:grid-cols-2'>
-                    <div className='space-y-1.5'>
-                      <Label>{t('Trigger HTTP status codes')}</Label>
-                      <Input
-                        value={rule.trigger.status_codes}
-                        onChange={(e) =>
-                          updateRule(ruleIndex, (r) => ({
-                            ...r,
-                            trigger: {
-                              ...r.trigger,
-                              status_codes: e.target.value,
-                            },
-                          }))
-                        }
-                        placeholder='429,500-504,520-529'
-                      />
-                    </div>
-                    <div className='flex flex-wrap items-center gap-4 pt-5'>
-                      <label className='flex items-center gap-2 text-xs'>
-                        <Checkbox
-                          checked={rule.trigger.no_channel}
-                          onCheckedChange={(checked) =>
-                            updateRule(ruleIndex, (r) => ({
-                              ...r,
-                              trigger: {
-                                ...r.trigger,
-                                no_channel: Boolean(checked),
-                              },
-                            }))
-                          }
-                        />
-                        {t('No available channel')}
-                      </label>
-                      <label className='flex items-center gap-2 text-xs'>
-                        <Checkbox
-                          checked={rule.trigger.timeout}
-                          onCheckedChange={(checked) =>
-                            updateRule(ruleIndex, (r) => ({
-                              ...r,
-                              trigger: {
-                                ...r.trigger,
-                                timeout: Boolean(checked),
-                              },
-                            }))
-                          }
-                        />
-                        {t('Upstream timeout')}
-                      </label>
-                      <label className='flex items-center gap-2 text-xs'>
-                        <Checkbox
-                          checked={rule.trigger.context_length_exceeded}
-                          onCheckedChange={(checked) =>
-                            updateRule(ruleIndex, (r) => ({
-                              ...r,
-                              trigger: {
-                                ...r.trigger,
-                                context_length_exceeded: Boolean(checked),
-                              },
-                            }))
-                          }
-                        />
-                        {t('Context length exceeded')}
-                      </label>
-                    </div>
-                  </div>
-
-                  <div className='space-y-2.5'>
-                    <div className='flex items-center justify-between'>
-                      <Label className='text-xs font-semibold tracking-wide uppercase'>
-                        {t('Ordered fallback targets')}
-                      </Label>
-                      <Button
-                        type='button'
-                        variant='outline'
-                        size='sm'
-                        onClick={() =>
-                          updateRule(ruleIndex, (r) => ({
-                            ...r,
-                            targets: [
-                              ...r.targets,
-                              {
-                                ...createEmptyFallbackTarget(),
-                                draftKey: crypto.randomUUID(),
-                              },
-                            ],
-                          }))
-                        }
-                      >
-                        <Plus className='mr-1 size-3.5' />
-                        {t('Add target')}
-                      </Button>
-                    </div>
-
-                    <div className='space-y-2'>
-                      {rule.targets.map((target, targetIndex) => (
-                        <div
-                          key={target.draftKey}
-                          className='bg-background border-border grid items-start gap-2 rounded-lg border p-3 md:grid-cols-6 xl:grid-cols-12'
-                        >
-                          <div className='space-y-1 md:col-span-3'>
-                            <Label className='text-xs'>
-                              {t('Target model')} #{targetIndex + 1}
-                            </Label>
-                            <Input
-                              value={target.model}
-                              onChange={(e) =>
-                                updateTarget(ruleIndex, targetIndex, {
-                                  model: e.target.value,
-                                })
-                              }
-                              placeholder='claude-sonnet-4-6'
-                            />
-                          </div>
-                          <div className='space-y-1 md:col-span-2'>
-                            <Label className='text-xs'>
-                              {t('Target group')}
-                            </Label>
-                            <Input
-                              value={target.group ?? ''}
-                              onChange={(e) =>
-                                updateTarget(ruleIndex, targetIndex, {
-                                  group: e.target.value,
-                                })
-                              }
-                              placeholder={t('Keep original')}
-                            />
-                          </div>
-                          <div className='min-w-0 space-y-1 md:col-span-2'>
-                            <Label
-                              className='text-xs'
-                              htmlFor={`${target.draftKey}-channels`}
-                            >
-                              {t('Channels')}
-                            </Label>
-                            <FallbackChannelSelector
-                              id={`${target.draftKey}-channels`}
-                              channels={props.channels.data}
-                              selected={target.channel_ids ?? []}
-                              disabled={
-                                props.channels.isPending ||
-                                props.channels.isError
-                              }
-                              onChange={(ids) =>
-                                updateTarget(ruleIndex, targetIndex, {
-                                  channel_ids: ids,
-                                })
-                              }
-                            />
-                            <p className='text-muted-foreground text-xs'>
-                              {t(
-                                'Leave empty to use any available channel in the target group.'
-                              )}
-                            </p>
-                          </div>
-                          <div className='space-y-1 md:col-span-1'>
-                            <Label className='text-xs'>{t('Retries')}</Label>
-                            <Input
-                              type='number'
-                              min={0}
-                              max={20}
-                              value={target.retry_budget ?? 1}
-                              onChange={(e) =>
-                                updateTarget(ruleIndex, targetIndex, {
-                                  retry_budget: Math.max(
-                                    0,
-                                    Number(e.target.value) || 0
-                                  ),
-                                })
-                              }
-                            />
-                          </div>
-                          <div className='space-y-1 md:col-span-2'>
-                            <Label className='text-xs'>{t('Condition')}</Label>
-                            <Select
-                              items={conditions}
-                              value={target.condition ?? ''}
-                              onValueChange={(value) =>
-                                updateTarget(ruleIndex, targetIndex, {
-                                  condition: value as ModelFallbackCondition,
-                                })
-                              }
-                            >
-                              <SelectTrigger
-                                className='w-full'
-                                aria-label={t('Condition')}
-                              >
-                                <SelectValue />
-                              </SelectTrigger>
-                              <SelectContent>
-                                {conditions.map((condition) => (
-                                  <SelectItem
-                                    key={condition.value}
-                                    value={condition.value}
-                                  >
-                                    {condition.label}
-                                  </SelectItem>
-                                ))}
-                              </SelectContent>
-                            </Select>
-                          </div>
-                          <div className='space-y-1 md:col-span-2'>
-                            <Label className='text-xs'>
-                              {t('First-token timeout (ms)')}
-                            </Label>
-                            <Input
-                              type='number'
-                              min={0}
-                              max={600000}
-                              step={1}
-                              aria-label={t('First-token timeout (ms)')}
-                              value={target.ttft_timeout_ms ?? 0}
-                              onChange={(e) =>
-                                updateTarget(ruleIndex, targetIndex, {
-                                  ttft_timeout_ms: Number(e.target.value) || 0,
-                                })
-                              }
-                            />
-                            <p className='text-muted-foreground text-xs'>
-                              {t(
-                                'Streaming only; 0 disables the startup timeout'
-                              )}
-                            </p>
-                          </div>
-                          <div className='flex items-center justify-end gap-1 md:col-span-6 xl:col-span-12'>
-                            <Button
-                              type='button'
-                              variant='ghost'
-                              size='icon'
-                              disabled={targetIndex === 0}
-                              onClick={() =>
-                                moveTarget(
-                                  ruleIndex,
-                                  targetIndex,
-                                  targetIndex - 1
-                                )
-                              }
-                              aria-label={t('Move up')}
-                            >
-                              <ArrowUp className='size-4' />
-                            </Button>
-                            <Button
-                              type='button'
-                              variant='ghost'
-                              size='icon'
-                              disabled={targetIndex === rule.targets.length - 1}
-                              onClick={() =>
-                                moveTarget(
-                                  ruleIndex,
-                                  targetIndex,
-                                  targetIndex + 1
-                                )
-                              }
-                              aria-label={t('Move down')}
-                            >
-                              <ArrowDown className='size-4' />
-                            </Button>
-                            <Button
-                              type='button'
-                              variant='ghost'
-                              size='icon'
-                              disabled={rule.targets.length <= 1}
-                              onClick={() =>
-                                updateRule(ruleIndex, (r) => ({
-                                  ...r,
-                                  targets: r.targets.filter(
-                                    (_, i) => i !== targetIndex
-                                  ),
-                                }))
-                              }
-                              aria-label={t('Remove target')}
-                              className='text-destructive hover:text-destructive'
-                            >
-                              <Trash2 className='size-4' />
-                            </Button>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
+            <FallbackRuleList
+              rules={state.rules}
+              onOpen={(key, trigger) => {
+                drawerTrigger.current = trigger
+                setSelectedRuleKey(key)
+              }}
+            />
           )}
         </div>
       </SettingsCard>
+
+      <FallbackRuleDrawer
+        rule={selectedRule}
+        enabled={state.enabled}
+        channels={props.channels}
+        returnFocus={drawerTrigger}
+        isDirty={isDirty}
+        isSaving={mutation.isPending}
+        onClose={() => setSelectedRuleKey(null)}
+        onChange={(updater) => updateRule(selectedRuleIndex, updater)}
+        onRemove={() => {
+          removeRule(selectedRuleIndex)
+          setSelectedRuleKey(null)
+        }}
+        onSave={() => void handleSave()}
+      />
 
       <SettingsPageFormActions
         isSaving={mutation.isPending}

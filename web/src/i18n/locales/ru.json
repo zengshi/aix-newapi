@@ -7756,6 +7756,7 @@
     "View all currently available models": "Просмотреть все доступные модели",
     "View all top-up records, subscription plans, and user subscriptions.": "Просмотр всех пополнений, планов подписки и подписок пользователей.",
     "View all users' usage logs, statistics, and tasks.": "Просмотр журналов использования, статистики и задач всех пользователей.",
+    "View and edit this rule. Changes remain in the draft until you save the fallback configuration.": "Просматривайте и редактируйте правило. Изменения остаются в черновике до сохранения конфигурации резервной маршрутизации.",
     "View API keys and their settings without the full key.": "Просмотр API-ключей и их настроек без полного ключа.",
     "View API token key": "Просмотр ключа токена API",
     "View API token keys in batch": "Массовый просмотр ключей токенов API",

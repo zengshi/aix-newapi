@@ -7756,6 +7756,7 @@
     "View all currently available models": "Xem tất cả mô hình hiện có",
     "View all top-up records, subscription plans, and user subscriptions.": "Xem toàn bộ lịch sử nạp tiền, gói đăng ký và đăng ký của người dùng.",
     "View all users' usage logs, statistics, and tasks.": "Xem nhật ký sử dụng, thống kê và tác vụ của mọi người dùng.",
+    "View and edit this rule. Changes remain in the draft until you save the fallback configuration.": "Xem và sửa quy tắc này. Thay đổi được giữ trong bản nháp cho đến khi bạn lưu cấu hình dự phòng.",
     "View API keys and their settings without the full key.": "Xem khóa API và cài đặt của chúng, không gồm khóa đầy đủ.",
     "View API token key": "Xem khóa mã thông báo API",
     "View API token keys in batch": "Xem hàng loạt khóa mã thông báo API",

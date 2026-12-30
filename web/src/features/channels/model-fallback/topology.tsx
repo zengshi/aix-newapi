@@ -34,20 +34,11 @@ import {
   NodeHeader,
   NodeTitle,
 } from '@/components/ai-elements/node'
-import { EmptyState } from '@/components/empty-state'
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
 import { SettingsCard } from '@/features/system-settings/components/settings-card'
-import type { ModelFallbackFormState } from '@/features/system-settings/request-policies/model-fallback-form'
+import type { ModelFallbackRule } from '@/features/system-settings/request-policies/model-fallback-form'
 
 import type { FallbackChannel } from './use-fallback-channels'
 
@@ -91,24 +82,15 @@ function TopologyNode(props: NodeProps<TopologyFlowNode>) {
 const nodeTypes = { fallback: TopologyNode }
 
 export function FallbackTopology(props: {
-  state: ModelFallbackFormState
+  rule: ModelFallbackRule
+  enabled: boolean
   channels: FallbackChannel[] | undefined
 }) {
   const { t } = useTranslation()
-  const [selected, setSelected] = useState('0')
-  const ruleIndex = props.state.rules[Number(selected)] ? Number(selected) : 0
-  const rule = props.state.rules[ruleIndex]
-  const [previewModels, setPreviewModels] = useState<Record<number, string>>({})
-  if (!rule) {
-    return (
-      <SettingsCard title={t('Routing topology')}>
-        <EmptyState title={t('No Data')} />
-      </SettingsCard>
-    )
-  }
-
+  const rule = props.rule
+  const [previewModel, setPreviewModel] = useState<string | null>(null)
   const requestedModel =
-    previewModels[ruleIndex] ??
+    previewModel ??
     (rule.match_models.find((model) => !/[*^$]/.test(model)) ||
       rule.targets[0]?.model ||
       '')
@@ -133,7 +115,7 @@ export function FallbackTopology(props: {
     targets.push(target)
   }
 
-  const disabled = !props.state.enabled || !rule.enabled
+  const disabled = !props.enabled || !rule.enabled
   const channelNames = new Map(
     props.channels?.map((channel) => [channel.id, channel])
   )
@@ -260,11 +242,6 @@ export function FallbackTopology(props: {
     labelStyle: { fill: 'var(--foreground)', fontSize: 11 },
     labelBgStyle: { fill: 'var(--background)' },
   })
-  const items = props.state.rules.map((item, index) => ({
-    value: String(index),
-    label: item.name || `#${index + 1}`,
-  }))
-
   return (
     <SettingsCard
       title={t('Routing topology')}
@@ -273,27 +250,6 @@ export function FallbackTopology(props: {
       )}
     >
       <div className='flex flex-wrap items-center gap-2 pb-3'>
-        <Label htmlFor='topology-rule'>{t('Rule name')}</Label>
-        <Select
-          items={items}
-          value={String(ruleIndex)}
-          onValueChange={(value) => {
-            if (value !== null) setSelected(value)
-          }}
-        >
-          <SelectTrigger id='topology-rule' className='w-full sm:w-80'>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectGroup>
-              {items.map((item) => (
-                <SelectItem key={item.value} value={item.value}>
-                  {item.label}
-                </SelectItem>
-              ))}
-            </SelectGroup>
-          </SelectContent>
-        </Select>
         <Badge variant={disabled ? 'secondary' : 'default'}>
           {disabled ? t('Disabled') : t('Enabled')}
         </Badge>
@@ -303,12 +259,7 @@ export function FallbackTopology(props: {
         <Input
           id='topology-model'
           value={requestedModel}
-          onChange={(event) =>
-            setPreviewModels((previous) => ({
-              ...previous,
-              [ruleIndex]: event.target.value,
-            }))
-          }
+          onChange={(event) => setPreviewModel(event.target.value)}
           className='sm:max-w-80'
         />
         <p className='text-muted-foreground text-xs'>
@@ -323,7 +274,7 @@ export function FallbackTopology(props: {
         className='h-[540px] min-w-0 overflow-hidden rounded-lg border'
       >
         <Canvas
-          key={`${ruleIndex}-${targets.length}`}
+          key={targets.length}
           nodes={nodes}
           edges={edges}
           nodeTypes={nodeTypes}
