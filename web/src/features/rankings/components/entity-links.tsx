@@ -18,7 +18,9 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { Link } from '@tanstack/react-router'
 
+import { ROLE } from '@/lib/roles'
 import { cn } from '@/lib/utils'
+import { useAuthStore } from '@/stores/auth-store'
 
 type EntityLinkBaseProps = {
   className?: string
@@ -40,6 +42,22 @@ type ModelLinkProps = EntityLinkBaseProps & {
  * on hover.
  */
 export function ModelLink(props: ModelLinkProps) {
+  const isAdmin = useAuthStore(
+    (state) => (state.auth.user?.role ?? ROLE.GUEST) >= ROLE.ADMIN
+  )
+  if (!isAdmin) {
+    return (
+      <a
+        href={`/model-pricing?${new URLSearchParams({ search: props.modelName })}`}
+        className={cn(
+          'decoration-foreground/30 hover:decoration-foreground underline decoration-1 underline-offset-4 transition-colors',
+          props.className
+        )}
+      >
+        {props.children ?? props.modelName}
+      </a>
+    )
+  }
   return (
     <Link
       to='/pricing/$modelId'
@@ -67,10 +85,25 @@ type VendorLinkProps = EntityLinkBaseProps & {
  * wraps.
  */
 export function VendorLink(props: VendorLinkProps) {
+  const isAdmin = useAuthStore(
+    (state) => (state.auth.user?.role ?? ROLE.GUEST) >= ROLE.ADMIN
+  )
+  if (!isAdmin) {
+    return (
+      <a
+        href={`/model-pricing?${new URLSearchParams({ vendor: props.vendor })}`}
+        className={cn(
+          'hover:text-foreground underline decoration-current/40 decoration-1 underline-offset-2 transition-colors hover:decoration-current',
+          props.className
+        )}
+      >
+        {props.children ?? props.vendor}
+      </a>
+    )
+  }
   return (
     <Link
       to='/pricing'
-      reloadDocument
       search={{ vendor: props.vendor }}
       className={cn(
         'hover:text-foreground underline decoration-current/40 decoration-1 underline-offset-2 transition-colors hover:decoration-current',

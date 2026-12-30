@@ -1,66 +1,11 @@
 import { Check, Copy, RefreshCw, Search } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
-import {
-  fetchPricing,
-  formatPerRequestUsd,
-  type PricingItem,
-  type PricingVendor,
-} from '@/lib/api'
+import type { PricingItem, PricingVendor, UserSelfData } from '@/lib/api'
 import { pickText, useSiteLang } from '@/lib/i18n'
+import { fetchViewerPricing, type ViewerPricing } from '@/lib/pricing-api'
 
-interface ReferenceRate {
-  input: number
-  output: number
-}
-
-function formatDollar(value: number): string {
-  if (!Number.isFinite(value)) return '—'
-  if (value === 0) return '$0'
-  return `$${value.toFixed(4).replace(/0+$/, '').replace(/\.$/, '')}`
-}
-
-function extractBillingRate(expression: string | undefined, variable: 'p' | 'c'): number | null {
-  if (!expression) return null
-  const match = expression.match(new RegExp(`\\b${variable}\\s*\\*\\s*([0-9]+(?:\\.[0-9]+)?)`))
-  return match ? Number(match[1]) : null
-}
-
-function referenceRates(item: PricingItem): ReferenceRate | null {
-  if (item.billing_mode === 'tiered_expr') {
-    const input = extractBillingRate(item.billing_expr, 'p')
-    const output = extractBillingRate(item.billing_expr, 'c')
-    if (input !== null && output !== null) {
-      return { input, output }
-    }
-    return null
-  }
-  return {
-    input: item.model_ratio * 2,
-    output: item.model_ratio * (item.completion_ratio || 1) * 2,
-  }
-}
-
-function currentRates(item: PricingItem, groupRatio: number): ReferenceRate | null {
-  const reference = referenceRates(item)
-  if (!reference) return null
-  return {
-    input: reference.input * groupRatio,
-    output: reference.output * groupRatio,
-  }
-}
-
-function savingsAmount(current: number, reference: number): string {
-  if (!Number.isFinite(current) || !Number.isFinite(reference) || reference <= 0) return '—'
-  const sign = current <= reference ? '−' : '+'
-  return `${sign}${formatDollar(Math.abs(reference - current))}`
-}
-
-function savingsLabel(current: number, reference: number): string {
-  if (!Number.isFinite(current) || !Number.isFinite(reference) || reference <= 0) return '—'
-  const percent = Math.round((1 - current / reference) * 100)
-  return percent >= 0 ? `${percent}%` : `${Math.abs(percent)}% higher`
-}
+import { ModelPricingRows } from './ModelPricingRows'
 
 function canonicalVendorName(name: string): string {
   if (name === '智谱') return 'Z.AI'
@@ -69,23 +14,19 @@ function canonicalVendorName(name: string): string {
   return name
 }
 
-function displayVendorName(item: PricingItem, vendorMap: Map<number, string>): string {
+function displayVendorName(
+  item: PricingItem,
+  vendorMap: Map<number, string>
+): string {
   const model = item.model_name.toLowerCase()
-  if (model === 'qwen4-max' || model.startsWith('qwen')) return 'Alibaba'
-  if (model === 'hy4' || model === 'hy4-flash' || model.startsWith('hunyuan')) return 'Tencent'
+  if (model.startsWith('qwen')) return 'Alibaba'
+  if (model === 'hy4' || model === 'hy4-flash' || model.startsWith('hunyuan')) {
+    return 'Tencent'
+  }
   if (model.startsWith('glm-')) return 'Z.AI'
-  const vendor = (item.vendor_id && vendorMap.get(item.vendor_id)) || item.owner_by || '-'
+  const vendor =
+    (item.vendor_id && vendorMap.get(item.vendor_id)) || item.owner_by || '—'
   return canonicalVendorName(vendor)
-}
-
-function RatePair({ rate }: { rate: ReferenceRate | null }) {
-  if (!rate) return <span className="text-[var(--fg-subtle)]">—</span>
-  return (
-    <div className="space-y-0.5 whitespace-nowrap">
-      <div><span className="mr-1 text-[var(--fg-subtle)]">In</span>{formatDollar(rate.input)}</div>
-      <div><span className="mr-1 text-[var(--fg-subtle)]">Out</span>{formatDollar(rate.output)}</div>
-    </div>
-  )
 }
 
 export function PricingExplorer() {
@@ -95,303 +36,348 @@ export function PricingExplorer() {
   const [models, setModels] = useState<PricingItem[]>([])
   const [vendors, setVendors] = useState<PricingVendor[]>([])
   const [groupRatios, setGroupRatios] = useState<Record<string, number>>({})
-
-  const selectedGroup = 'default'
-  const [selectedVendor, setSelectedVendor] = useState<string>('all')
-  const [billingFilter, setBillingFilter] = useState<'all' | 'token' | 'fixed'>('all')
-  const [query, setQuery] = useState('')
+  const [groupLabels, setGroupLabels] = useState<Record<string, string>>({})
+  const [quotaPerUnit, setQuotaPerUnit] = useState(0)
+  const [viewer, setViewer] = useState<UserSelfData | null>(null)
+  const [selectedGroup, setSelectedGroup] = useState('default')
+  const [selectedVendor, setSelectedVendor] = useState(() =>
+    typeof window === 'undefined'
+      ? 'all'
+      : (new URLSearchParams(window.location.search).get('vendor') ?? 'all')
+  )
+  const [billingFilter, setBillingFilter] = useState('all')
+  const [query, setQuery] = useState(() =>
+    typeof window === 'undefined'
+      ? ''
+      : (new URLSearchParams(window.location.search).get('search') ?? '')
+  )
   const [copiedModel, setCopiedModel] = useState('')
 
-  const load = useCallback(async () => {
-    setLoading(true)
-    setError(false)
-    const data = await fetchPricing()
-    if (!data) {
+  const applyPricing = useCallback((result: ViewerPricing | null) => {
+    if (!result) {
       setError(true)
       setLoading(false)
       return
     }
+    const data = result.pricing
     setModels(data.data ?? [])
     setVendors(data.vendors ?? [])
+    setViewer(result.viewer)
+    setQuotaPerUnit(data.quota_per_unit ?? 0)
     const ratios = data.group_ratio ?? {}
     setGroupRatios(ratios)
+    setGroupLabels(data.usable_group ?? {})
+    setSelectedGroup((current) =>
+      Object.hasOwn(ratios, current) ? current : (Object.keys(ratios)[0] ?? '')
+    )
     setLoading(false)
   }, [])
 
   useEffect(() => {
-    void load()
-  }, [])
+    void fetchViewerPricing().then(applyPricing)
+  }, [applyPricing])
 
-  const vendorMap = useMemo(() => {
-    const map = new Map<number, string>()
-    for (const v of vendors) {
-      map.set(v.id, v.name)
-    }
-    return map
-  }, [vendors])
+  const refresh = () => {
+    setLoading(true)
+    setError(false)
+    void fetchViewerPricing().then(applyPricing)
+  }
 
-  const vendorOptions = useMemo(
-    () => [...new Set(vendors.map((vendor) => canonicalVendorName(vendor.name)))],
+  const vendorMap = useMemo(
+    () => new Map(vendors.map((vendor) => [vendor.id, vendor.name])),
     [vendors]
   )
-  const activeGroupRatio = groupRatios.default ?? 1
+  const vendorOptions = useMemo(
+    () =>
+      [
+        ...new Set(models.map((item) => displayVendorName(item, vendorMap))),
+      ].sort(),
+    [models, vendorMap]
+  )
+  const activeGroupRatio = groupRatios[selectedGroup]
 
   const filteredModels = useMemo(() => {
-    const q = query.trim().toLowerCase()
-    return models.filter((item) => {
-      if (
-        item.enable_groups &&
-        item.enable_groups.length > 0 &&
-        !item.enable_groups.includes(selectedGroup) &&
-        !item.enable_groups.includes('all')
-      ) {
-        return false
-      }
-      if (selectedVendor !== 'all') {
-        if (displayVendorName(item, vendorMap) !== selectedVendor) return false
-      }
-      if (billingFilter === 'token' && item.quota_type !== 0) return false
-      if (billingFilter === 'fixed' && item.quota_type !== 1) return false
-      if (q) {
-        const hay = `${item.model_name} ${item.owner_by ?? ''} ${item.tags ?? ''} ${item.description ?? ''}`.toLowerCase()
-        if (!hay.includes(q)) return false
-      }
-      return true
-    })
+    const search = query.trim().toLowerCase()
+    return models
+      .filter((item) => {
+        if (
+          item.enable_groups?.length &&
+          !item.enable_groups.includes(selectedGroup) &&
+          !item.enable_groups.includes('all')
+        ) {
+          return false
+        }
+        if (
+          selectedVendor !== 'all' &&
+          displayVendorName(item, vendorMap) !==
+            canonicalVendorName(selectedVendor)
+        ) {
+          return false
+        }
+        if (billingFilter === 'token' && item.quota_type !== 0) return false
+        if (billingFilter === 'fixed' && item.quota_type !== 1) return false
+        const haystack =
+          `${item.model_name} ${displayVendorName(item, vendorMap)} ${item.tags ?? ''} ${item.description ?? ''}`.toLowerCase()
+        return !search || haystack.includes(search)
+      })
+      .sort(
+        (a, b) =>
+          a.model_name.localeCompare(b.model_name, 'en', {
+            sensitivity: 'base',
+          }) || a.model_name.localeCompare(b.model_name, 'en')
+      )
   }, [models, selectedGroup, selectedVendor, billingFilter, query, vendorMap])
 
   const copyModel = async (name: string) => {
     try {
       await navigator.clipboard.writeText(name)
       setCopiedModel(name)
-      window.setTimeout(() => setCopiedModel(''), 1500)
     } catch {
-      // ignore
+      setCopiedModel('')
     }
   }
 
   return (
-    <div className="space-y-6">
-      <div className="card-surface p-4 sm:p-5">
-        <div className="grid gap-3 md:grid-cols-12">
-          <div className="relative md:col-span-5">
-            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[var(--fg-subtle)]" />
+    <div className='space-y-6' aria-busy={loading}>
+      <div className='card-surface space-y-3 p-4 sm:p-5'>
+        <div className='grid gap-3 sm:grid-cols-2 lg:grid-cols-12'>
+          <div className='relative sm:col-span-2 lg:col-span-4'>
+            <Search
+              aria-hidden='true'
+              className='pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-[var(--fg-subtle)]'
+            />
             <input
-              type="text"
+              type='search'
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              onChange={(event) => setQuery(event.target.value)}
+              aria-label={pickText(lang, '搜索模型', 'Search models')}
               placeholder={pickText(
                 lang,
-                '搜索模型名、厂商或标签，例如 claude / gpt / gemini...',
+                '搜索模型名、厂商或标签...',
                 'Search models, vendors, or tags...'
               )}
-              className="h-10 w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] pl-9 pr-3 text-sm outline-none focus:border-[var(--accent)]"
+              className='h-10 w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] pr-3 pl-9 text-sm outline-none focus:border-[var(--accent)]'
             />
           </div>
-
-          <div className="md:col-span-3">
-            <select
-              value={selectedVendor}
-              onChange={(e) => setSelectedVendor(e.target.value)}
-              className="h-10 w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 text-sm outline-none focus:border-[var(--accent)]"
-            >
-              <option value="all">{pickText(lang, '全部厂商', 'All vendors')}</option>
-              {vendorOptions.map((vendor) => (
-                <option key={vendor} value={vendor}>
-                  {vendor}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="md:col-span-2">
-            <select
-              value={billingFilter}
-              onChange={(e) => setBillingFilter(e.target.value as 'all' | 'token' | 'fixed')}
-              className="h-10 w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 text-sm outline-none focus:border-[var(--accent)]"
-            >
-              <option value="all">{pickText(lang, '全部计费', 'All billing')}</option>
-              <option value="token">{pickText(lang, '按 Token', 'Per token')}</option>
-              <option value="fixed">{pickText(lang, '按次计费', 'Per request')}</option>
-            </select>
-          </div>
-
-          <div className="flex items-center justify-end gap-2 md:col-span-2">
-            <button
-              type="button"
-              onClick={() => void load()}
-              className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-lg border border-[var(--border)] px-3 text-xs font-medium text-[var(--fg-muted)] hover:border-[var(--border-strong)] hover:text-[var(--fg)]"
-            >
-              <RefreshCw className={`size-3.5 ${loading ? 'animate-spin' : ''}`} />
-              {pickText(lang, '刷新', 'Refresh')}
-            </button>
-          </div>
+          <select
+            value={selectedVendor}
+            onChange={(event) => setSelectedVendor(event.target.value)}
+            aria-label={pickText(lang, '厂商', 'Vendor')}
+            className='h-10 rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 text-sm lg:col-span-2'
+          >
+            <option value='all'>
+              {pickText(lang, '全部厂商', 'All vendors')}
+            </option>
+            {vendorOptions.map((vendor) => (
+              <option key={vendor} value={vendor}>
+                {vendor}
+              </option>
+            ))}
+          </select>
+          <select
+            value={selectedGroup}
+            onChange={(event) => setSelectedGroup(event.target.value)}
+            aria-label={pickText(lang, '计费分组', 'Billing group')}
+            disabled={loading || !Object.keys(groupRatios).length}
+            className='h-10 rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 text-sm lg:col-span-2'
+          >
+            {Object.keys(groupRatios).map((group) => (
+              <option key={group} value={group}>
+                {groupLabels[group] || group} · {groupRatios[group]}×
+              </option>
+            ))}
+          </select>
+          <select
+            value={billingFilter}
+            onChange={(event) => setBillingFilter(event.target.value)}
+            aria-label={pickText(lang, '计费方式', 'Billing mode')}
+            className='h-10 rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 text-sm lg:col-span-2'
+          >
+            <option value='all'>
+              {pickText(lang, '全部计费', 'All billing')}
+            </option>
+            <option value='token'>
+              {pickText(lang, '按 Token', 'Per token')}
+            </option>
+            <option value='fixed'>
+              {pickText(lang, '按次计费', 'Per request')}
+            </option>
+          </select>
+          <button
+            type='button'
+            onClick={refresh}
+            disabled={loading}
+            className='inline-flex h-10 items-center justify-center gap-1.5 rounded-lg border border-[var(--border)] px-3 text-xs font-medium text-[var(--fg-muted)] disabled:opacity-50 lg:col-span-2'
+          >
+            <RefreshCw
+              aria-hidden='true'
+              className={`size-3.5 ${loading ? 'animate-spin' : ''}`}
+            />
+            {pickText(lang, '刷新', 'Refresh')}
+          </button>
         </div>
-
+        <p className='text-xs leading-5 text-[var(--fg-muted)]'>
+          {pickText(
+            lang,
+            '显示所选分组的实际单价，已包含分组倍率。Token 价格单位为 USD / 百万 Token。',
+            'Displayed rates include the selected group multiplier. Token prices are in USD per million tokens.'
+          )}
+          {!viewer && (
+            <>
+              {' '}
+              <a href='/sign-in' className='underline'>
+                {pickText(
+                  lang,
+                  '登录以查看账号适用费率',
+                  'Sign in for your account rates'
+                )}
+              </a>
+            </>
+          )}
+        </p>
+        {viewer && (viewer.role ?? 0) >= 10 && (
+          <a
+            href='/pricing'
+            className='inline-block text-xs font-medium text-[var(--accent)] underline'
+          >
+            {pickText(
+              lang,
+              'New API 原生价格页（管理员）',
+              'New API pricing (administrator)'
+            )}
+          </a>
+        )}
       </div>
 
-      {loading ? (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {Array.from({ length: 6 }).map((_, idx) => (
-            <div
-              key={idx}
-              className="card-surface h-32 animate-pulse bg-[var(--bg-subtle)]"
-            />
-          ))}
+      {loading && (
+        <div
+          role='status'
+          className='card-surface p-10 text-center text-sm text-[var(--fg-muted)]'
+        >
+          {pickText(lang, '正在同步当前价格...', 'Loading current prices...')}
         </div>
-      ) : error ? (
-        <div className="card-surface p-10 text-center">
-          <p className="text-sm font-medium">
+      )}
+      {!loading && error && (
+        <div role='alert' className='card-surface p-10 text-center'>
+          <p className='text-sm'>
             {pickText(
               lang,
-              '暂无法连接到实时定价接口 (/api/pricing)',
-              'Unable to reach live pricing endpoint (/api/pricing)'
-            )}
-          </p>
-          <p className="mt-1.5 text-xs text-[var(--fg-muted)]">
-            {pickText(
-              lang,
-              '请确认 Nginx 已将 /api/ 反向代理至 aix-newapi 后端服务。',
-              'Make sure Nginx proxies /api/ to your aix-newapi backend service.'
+              '暂时无法加载当前价格，请重试或登录后查看。',
+              'Current prices could not be loaded. Retry or sign in to continue.'
             )}
           </p>
           <button
-            type="button"
-            onClick={() => void load()}
-            className="mt-4 inline-flex h-9 items-center gap-1.5 rounded-lg bg-[var(--fg)] px-4 text-xs font-medium text-[var(--bg)]"
+            type='button'
+            onClick={refresh}
+            className='mt-4 rounded-lg bg-[var(--fg)] px-4 py-2 text-xs font-medium text-[var(--bg)]'
           >
-            <RefreshCw className="size-3.5" />
             {pickText(lang, '重新加载', 'Retry')}
           </button>
         </div>
-      ) : (
+      )}
+      {!loading && !error && (
         <>
-          <div className="flex items-center justify-between text-xs text-[var(--fg-muted)]">
-            <span>
+          <p className='text-xs text-[var(--fg-muted)]' role='status'>
+            {pickText(
+              lang,
+              `共匹配 ${filteredModels.length} 个模型`,
+              `Showing ${filteredModels.length} models`
+            )}{' '}
+            · {selectedGroup} · {activeGroupRatio}×
+          </p>
+          {!filteredModels.length ? (
+            <div className='card-surface p-10 text-center text-sm text-[var(--fg-muted)]'>
               {pickText(
                 lang,
-                `共匹配 ${filteredModels.length} 个模型（USD / 百万 Token）`,
-                `Showing ${filteredModels.length} models (USD / 1M tokens)`
+                '没有找到符合条件的模型。',
+                'No models matched your filter.'
               )}
-            </span>
-          </div>
-
-          {filteredModels.length === 0 ? (
-            <div className="card-surface p-10 text-center text-sm text-[var(--fg-muted)]">
-              {pickText(lang, '没有找到符合条件的模型。', 'No models matched your filter.')}
             </div>
           ) : (
-            <div className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--bg-elevated)]">
-              <div className="overflow-x-auto">
-                <table className="w-full min-w-[900px] text-left text-sm">
-                  <thead className="border-b border-[var(--border)] bg-[var(--bg-subtle)] text-xs text-[var(--fg-muted)]">
+            <div className='card-surface overflow-hidden'>
+              <p className='border-b border-[var(--border)] px-4 py-2 text-xs text-[var(--fg-muted)] sm:hidden'>
+                {pickText(
+                  lang,
+                  '左右滑动查看全部费率',
+                  'Swipe horizontally to see all rates'
+                )}
+              </p>
+              <div
+                className='overflow-x-auto'
+                role='region'
+                tabIndex={0}
+                aria-label={pickText(
+                  lang,
+                  '模型价格表，可横向滚动',
+                  'Model prices, scroll horizontally'
+                )}
+              >
+                <table className='w-full min-w-[960px] text-left text-sm'>
+                  <caption className='sr-only'>
+                    {pickText(
+                      lang,
+                      '模型输入、输出与缓存价格，单位 USD / 百万 Token',
+                      'Model input, output and cache prices in USD per million tokens'
+                    )}
+                  </caption>
+                  <thead className='bg-[var(--bg-subtle)] text-xs text-[var(--fg-muted)]'>
                     <tr>
-                      <th className="px-4 py-3 font-medium">
-                        {pickText(lang, '模型名称', 'Model')}
-                      </th>
-                      <th className="px-4 py-3 font-medium">
-                        {pickText(lang, '厂商', 'Vendor')}
-                      </th>
-                      <th className="px-4 py-3 font-medium">
-                        {pickText(lang, '计费模式', 'Billing')}
-                      </th>
-                      <th className="px-4 py-3 font-medium">
-                        {pickText(lang, 'AixRelay 费率（输入 / 输出）', 'AixRelay rates (In / Out)')}
-                      </th>
-                      <th className="px-4 py-3 font-medium">
-                        {pickText(lang, '原价（输入 / 输出）', 'Reference (In / Out)')}
-                      </th>
-                      <th className="px-4 py-3 font-medium">
-                        {pickText(lang, '节省', 'Savings')}
-                      </th>
+                      {[
+                        pickText(lang, '模型', 'Model'),
+                        pickText(lang, '厂商', 'Vendor'),
+                        pickText(lang, '档位 / 条件', 'Tier / conditions'),
+                        pickText(lang, '输入', 'Input'),
+                        pickText(lang, '输出', 'Output'),
+                        pickText(lang, '缓存读取', 'Cache read'),
+                        pickText(lang, '缓存写入', 'Cache write'),
+                      ].map((label) => (
+                        <th
+                          scope='col'
+                          key={label}
+                          className='px-4 py-3 font-medium whitespace-nowrap'
+                        >
+                          {label}
+                        </th>
+                      ))}
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[var(--border)]">
-                    {filteredModels.map((item) => {
-                      const vendorName = displayVendorName(item, vendorMap)
-                      const current = currentRates(item, activeGroupRatio)
-                      const reference = referenceRates(item)
-                      return (
-                        <tr
-                          key={item.model_name}
-                          className="transition-colors hover:bg-[var(--bg-subtle)]/70"
+                  {filteredModels.map((item) => (
+                    <ModelPricingRows
+                      key={item.model_name}
+                      item={item}
+                      vendor={displayVendorName(item, vendorMap)}
+                      quotaPerUnit={quotaPerUnit}
+                      groupRatio={activeGroupRatio}
+                      lang={lang}
+                      copyButton={
+                        <button
+                          type='button'
+                          onClick={() => void copyModel(item.model_name)}
+                          className='ml-1 inline-flex rounded p-1 align-middle text-[var(--fg-subtle)] hover:bg-[var(--bg-subtle)]'
+                          aria-label={`${pickText(lang, '复制模型名', 'Copy model ID')} ${item.model_name}`}
                         >
-                          <td className="px-4 py-3">
-                            <div className="flex items-center gap-2">
-                              <span className="code-block font-medium">
-                                {item.model_name}
-                              </span>
-                              <button
-                                type="button"
-                                onClick={() => void copyModel(item.model_name)}
-                                className="rounded p-1 text-[var(--fg-subtle)] hover:bg-[var(--bg-subtle)] hover:text-[var(--fg)]"
-                                title={pickText(lang, '复制模型名', 'Copy model ID')}
-                              >
-                                {copiedModel === item.model_name ? (
-                                  <Check className="size-3.5 text-emerald-500" />
-                                ) : (
-                                  <Copy className="size-3.5" />
-                                )}
-                              </button>
-                            </div>
-                            {item.description && (
-                              <p className="mt-0.5 max-w-md truncate text-xs text-[var(--fg-subtle)]">
-                                {item.description}
-                              </p>
-                            )}
-                          </td>
-                          <td className="px-4 py-3 text-xs text-[var(--fg-muted)]">
-                            {vendorName}
-                          </td>
-                          <td className="px-4 py-3">
-                            <span className="rounded-md bg-[var(--accent-soft)] px-2 py-0.5 text-[11px] font-medium text-[var(--accent)]">
-                              {item.quota_type === 1
-                                ? pickText(lang, '按次', 'Per request')
-                                : pickText(lang, '按量', 'Per token')}
-                            </span>
-                          </td>
-                          <td className="code-block px-4 py-3 text-xs font-medium">
-                            {item.quota_type === 1 ? (
-                              `${formatPerRequestUsd(item.model_price, activeGroupRatio)} / req`
-                            ) : (
-                              <RatePair rate={current} />
-                            )}
-                          </td>
-                          <td className="code-block px-4 py-3 text-xs font-medium">
-                            <RatePair rate={item.quota_type === 1 ? null : reference} />
-                          </td>
-                          <td className="px-4 py-3 align-top text-xs font-semibold text-emerald-600 dark:text-emerald-400">
-                            {item.quota_type === 1 || !reference || !current ? (
-                              '—'
-                            ) : (
-                              <div className="space-y-0.5 whitespace-nowrap">
-                                <div>
-                                  In {savingsAmount(current.input, reference.input)} ({savingsLabel(current.input, reference.input)})
-                                </div>
-                                <div>
-                                  Out {savingsAmount(current.output, reference.output)} ({savingsLabel(current.output, reference.output)})
-                                </div>
-                              </div>
-                            )}
-                          </td>
-                        </tr>
-                      )
-                    })}
-                  </tbody>
+                          {copiedModel === item.model_name ? (
+                            <Check
+                              aria-hidden='true'
+                              className='size-3.5 text-emerald-500'
+                            />
+                          ) : (
+                            <Copy aria-hidden='true' className='size-3.5' />
+                          )}
+                        </button>
+                      }
+                    />
+                  ))}
                 </table>
               </div>
             </div>
           )}
-          <p className="text-xs leading-6 text-[var(--fg-subtle)]">
+          <p className='text-xs leading-6 text-[var(--fg-subtle)]'>
             {pickText(
               lang,
-              '费率按每百万 Token 计。多档计费模型显示基础档输入/输出费率，实际账单按适用档位计算。',
-              'Rates are per 1M tokens. For tiered models, the reference column shows the base tier; billing follows the tier that applies to each request.'
+              '价格与缓存规则实时读取自 New API 当前计费配置。缓存按上游实际返回的用量计费；“—”表示未单独配置。附加条件与阶梯按请求实际情况生效。历史日志使用调用当时保存的计费快照，最终金额还取决于实际用量及额度取整。',
+              'Prices and cache rules use the current New API billing configuration. Cache charges depend on usage reported by the provider; “—” means no separate rate is configured. Tiers and additional conditions apply to each request. Historical logs retain their original pricing snapshots; final charges also depend on actual usage and quota rounding.'
             )}
-            {' '}
-            <a className="underline hover:text-[var(--fg)]" href="https://www.alibabacloud.com/help/en/model-studio/model-pricing" target="_blank" rel="noreferrer">Alibaba</a>
-            {' · '}
-            <a className="underline hover:text-[var(--fg)]" href="https://docs.z.ai/guides/overview/pricing" target="_blank" rel="noreferrer">Z.AI</a>
           </p>
         </>
       )}

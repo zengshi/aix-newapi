@@ -66,6 +66,7 @@ func GetPricing(c *gin.Context) {
 		"auto_groups":        service.GetUserAutoGroup(userGroup),
 		"model_order":        service.BuildModelSquareOrder(pricing),
 		"pricing_version":    "a42d372ccf0b5dd13ecf71203521f9d2",
+		"quota_per_unit":     common.QuotaPerUnit,
 	})
 }
 

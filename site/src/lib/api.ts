@@ -46,6 +46,14 @@ export interface PricingItem {
   supported_endpoint_types?: string[]
   billing_mode?: string
   billing_expr?: string
+  cache_ratio?: number | null
+  create_cache_ratio?: number | null
+  image_ratio?: number | null
+  audio_ratio?: number | null
+  audio_completion_ratio?: number | null
+  billing_usage_schema?: Record<string, unknown>
+  billing_plugin_variants?: unknown[]
+  ordinary_pricing?: boolean
 }
 
 export interface PricingResponse {
@@ -54,6 +62,7 @@ export interface PricingResponse {
   vendors?: PricingVendor[]
   group_ratio?: Record<string, number>
   usable_group?: Record<string, string>
+  quota_per_unit?: number
 }
 
 export interface StateMonitorModel {

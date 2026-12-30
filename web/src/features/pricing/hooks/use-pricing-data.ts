@@ -24,12 +24,15 @@ import { requireServerSuccess } from '@/lib/server-error-message'
 
 import { getPricing } from '../api'
 
-export function usePricingData(enabled = true) {
+export function usePricingData(
+  enabled = true,
+  scope: 'public' | 'admin' = 'public'
+) {
   const { status } = useStatus()
 
   const { data, isLoading, error, refetch } = useQuery({
-    queryKey: ['pricing'],
-    queryFn: async () => requireServerSuccess(await getPricing()),
+    queryKey: scope === 'admin' ? ['pricing', 'admin'] : ['pricing'],
+    queryFn: async () => requireServerSuccess(await getPricing(scope)),
     staleTime: 5 * 60 * 1000,
     enabled,
   })

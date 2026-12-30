@@ -56,7 +56,7 @@ export const siteConfig = {
 
   /** 导航菜单（可按需删减或排序） */
   navigation: [
-    { href: '/pricing', label: { zh: '模型与定价', en: 'Pricing' } },
+    { href: '/model-pricing', label: { zh: '模型与定价', en: 'Pricing' } },
     { href: '/model-status', label: { zh: '服务状态', en: 'Model Status' } },
     { href: '/docs', label: { zh: '接入文档', en: 'Docs' } },
     { href: '/docs#blog', label: { zh: '开发者博客', en: 'Developer Blog' } },

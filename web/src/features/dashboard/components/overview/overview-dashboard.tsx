@@ -429,10 +429,11 @@ function QuickActionItem(props: { action: QuickAction }) {
       variant='outline'
       className='h-auto justify-start rounded-xl px-3 py-3 text-left'
       render={
-        <Link
-          to={props.action.to}
-          reloadDocument={props.action.to === '/pricing'}
-        />
+        props.action.to === '/pricing' ? (
+          <a href='/model-pricing' />
+        ) : (
+          <Link to={props.action.to} />
+        )
       }
     >
       <span className='bg-muted flex size-9 shrink-0 items-center justify-center rounded-lg'>
@@ -459,10 +460,11 @@ function CompactQuickAction(props: { action: QuickAction }) {
       size='sm'
       className='bg-background/70 h-8 min-w-24 gap-1.5 px-2.5'
       render={
-        <Link
-          to={props.action.to}
-          reloadDocument={props.action.to === '/pricing'}
-        />
+        props.action.to === '/pricing' ? (
+          <a href='/model-pricing' />
+        ) : (
+          <Link to={props.action.to} />
+        )
       }
     >
       <Icon data-icon='inline-start' />

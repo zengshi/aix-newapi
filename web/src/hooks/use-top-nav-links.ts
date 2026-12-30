@@ -21,6 +21,7 @@ import { useTranslation } from 'react-i18next'
 
 import { useStatus } from '@/hooks/use-status'
 import { parseHeaderNavModulesFromStatus } from '@/lib/nav-modules'
+import { ROLE } from '@/lib/roles'
 import { useAuthStore } from '@/stores/auth-store'
 
 export type TopNavLink = {
@@ -74,14 +75,16 @@ export function useTopNavLinks(): TopNavLink[] {
   const pricing = modules?.pricing
   if (pricing && typeof pricing === 'object' && pricing.enabled) {
     const requiresAuth = pricing.requireAuth && !isAuthed
-    // Pricing is served by the marketing site at this shared-domain path.
     links.push({
       title: t('Model Square'),
-      href: '/pricing',
+      href: '/model-pricing',
       requiresAuth,
       external: true,
       newTab: false,
     })
+  }
+  if ((auth.user?.role ?? ROLE.GUEST) >= ROLE.ADMIN) {
+    links.push({ title: `New API · ${t('Pricing')}`, href: '/pricing' })
   }
 
   links.push({

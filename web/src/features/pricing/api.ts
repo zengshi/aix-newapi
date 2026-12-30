@@ -25,7 +25,11 @@ import type { PricingData } from './types'
 // ----------------------------------------------------------------------------
 
 // Get model pricing data
-export async function getPricing(): Promise<PricingData> {
-  const res = await api.get('/api/pricing')
+export async function getPricing(
+  scope: 'public' | 'admin' = 'public'
+): Promise<PricingData> {
+  const res = await api.get(
+    scope === 'admin' ? '/api/pricing/admin' : '/api/pricing'
+  )
   return res.data
 }

@@ -12,7 +12,7 @@
 
 - [Homepage](https://aixrelay.com/stc/): Service overview, a model price comparison, and FAQ.
 - [API documentation](https://aixrelay.com/stc/doc.html): Chat Completions quickstart, authentication, streaming, and client setup.
-- [Model catalog and pricing](https://aixrelay.com/pricing): Current AixRelay rates in USD per million input or output tokens. Model capabilities and rates may change.
+- [Model catalog and pricing](https://aixrelay.com/model-pricing): Current AixRelay rates in USD per million input or output tokens. Model capabilities and rates may change.
 - [Model status](https://aixrelay.com/model-status): Current availability and latency by model.
 - [Sign in](https://aixrelay.com/sign-in): Create or manage API keys from your account.
 

@@ -101,35 +101,98 @@ Wrong: count HTTP headers or an empty assistant role as the first token, or writ
 
 For same-model provider chains, pin channel IDs and use zero cooldown: the current target breaker is keyed by model and group, so positive cooldown can suppress every provider together. Concrete-model migrations must add matching rules when additional models are exposed. Preserve disabled groups and provider-local aliases; importing an unreferenced provider does not enable it in a live chain.
 
-## Shared-domain pricing navigation
+## Shared-domain pricing and billing display
 
 ### 1. Scope / Trigger
 
-The production split deployment serves the Astro pricing directory at `/pricing` and `/pricing/`, while the Go console still registers a React route with that URL. Internal SPA navigation must not render a different directory from a direct request or refresh.
+The production split deployment serves the public Astro model directory at
+`/model-pricing`. New API retains its native `/pricing` and
+`/pricing/$modelId` pages for administrators. These are separate destinations,
+with the same billing configuration as their source.
 
 ### 2. Signatures
 
-`useTopNavLinks()` marks the pricing entry `external: true, newTab: false`; shared navigation components render its existing same-tab anchor path. Other console links to the pricing directory use TanStack Router's `reloadDocument`; the model details back action sets `reloadDocument: true` on `navigate`.
+- `GET /api/pricing` retains HeaderNavModuleAuth and usable-group filtering.
+- `GET /api/pricing/admin` uses DisableCache and AdminAuth, sharing GetPricing.
+- Both responses include `quota_per_unit` from common.QuotaPerUnit.
+- `getModelPricing(item, quotaPerUnit, groupRatio)` in site/src/lib/pricing.ts
+  returns all displayable tiers, cache rates and request multipliers, or null
+  when an expression cannot be faithfully represented as unit prices.
 
 ### 3. Contracts
 
-The top navigation, homepage calls to action, overview quick actions, vendor directory links and model-details back action load `/pricing` as a document. Keep model-specific `/pricing/$modelId` pages and administrator model-price settings available. Both site and console obtain prices from the existing `/api/pricing`; navigation changes do not alter billing or database state. Preserve existing source attribution and pricing access flags.
+Public navigation uses same-tab document links to `/model-pricing`. Admins also
+receive the native pricing link; native directory/detail guards redirect other
+roles to the Astro page with `reloadDocument: true`, preserving vendor/search
+filters and converting model IDs to search values. The native pages request the
+admin API with a distinct query key. Log breakdowns continue using the existing
+public pricing query. Native guards call resolveAuthentication explicitly, including on hintless cold
+loads; root public bootstrap alone may skip session recovery.
 
-### 4. Validation / Error Matrix
+The site refreshes the existing session through `/api/user/auth/refresh`, under
+the console's `new-api:auth-refresh` browser lock, and forwards the returned
+access token only in memory to `/api/pricing`. It does not persist credentials or
+prices. Group choices and rates come from the viewer-filtered response, including
+user-specific group overrides. The existing refresh-cookie origin checks,
+expiry, rotation and revocation behavior remain authoritative.
 
-- Console pricing click: one document request in the current tab.
-- Browser refresh: the same public directory title and content.
-- Authenticated or anonymous navigation configuration: preserve `requiresAuth` while using the document target.
-- Model detail link: retain its existing detail URL; returning to the directory uses a document request.
+Reuse the console's billing-expression parser, display readers, cache mode
+resolver and TTL constants through their pure modules. Never extract prices with
+regex. Expression coefficients are USD per million tokens; legacy ratios use
+`model_ratio * 1000000 / quota_per_unit`. Apply the selected group multiplier
+exactly once to every rate, preserving explicit zero values. Show all context
+or time tiers, fixed-request/image units and conditional request multipliers.
+Cache reads without their own coefficient use the input rate; supported long-TTL
+writes follow the gateway's fallback multipliers. Unconfigured writes display a
+dash, never an invented zero. Small positive prices must remain nonzero in text.
+
+The public page shows current configuration, while historical logs retain the
+expression snapshot captured at the time of each call. Actual usage and quota
+rounding still determine final charges. The directory does not change billing
+configuration, settlement or database state. Its reference and savings columns
+are removed because backend base prices do not establish an official vendor rate.
+
+### 4. Validation & Error Matrix
+
+- Missing session: request publicly available prices without Authorization.
+- Session refresh service/transport failure: show retry, never silently present
+  public-group prices as personalized rates.
+- Anonymous or ordinary user at the admin API: reject before invoking pricing.
+- Expired/revoked session or disabled administrator: reject through AdminAuth.
+- Unknown/nonlinear/task-only pricing: show custom billing instead of a partial
+  or zero price; retain existing native administrative pricing tools.
+- Disabled/login-required public pricing: retain existing server access flags.
+- Mobile viewport: keep the table horizontally scrollable inside its region,
+  without overflowing the document; preserve keyboard focus and model copying.
 
 ### 5. Good / Base / Bad Cases
 
-Good: a header click and a pasted `/pricing` URL both render the Astro directory. Base: a console-only deployment still serves the registered React directory on a document request. Bad: SPA navigation intercepts the shared path and displays a second directory until refresh.
+Good: `p*.15 + cr*.016 + cc*.2 + c*.47` at group 0.097 displays input 0.01455,
+cache read 0.001552, cache write 0.0194 and output 0.04559 USD/M. Base: a zero
+completion or cache coefficient stays zero. Bad: calling an unmultiplied backend
+price an official vendor price, or showing only the first context tier.
 
 ### 6. Tests Required
 
-`web/src/hooks/__tests__/top-nav-navigation.test.tsx` verifies the document target and current-tab behavior with both user states. Run the existing overview and pricing suites, frontend typecheck and affected-file lint. Browser verification observes an actual navigation request, the canonical document after refresh, and unchanged model detail routes.
+site/src/components/__tests__/pricing.test.mjs covers group-scaled cache rates,
+TTL fallbacks, explicit zero, scientific notation, all context tiers, conditional
+multipliers, unsupported expressions, legacy quota units, request/image units,
+small prices, bilingual rows and authenticated/public/error API paths. Web
+navigation tests cover guest/user/admin/root menus and native directory/detail
+guards. router/pricing_test.go exercises the real admin route with each role and
+expired/revoked/disabled credentials, no-store headers and quota metadata.
+
+Security references: OWASP ASVS 5.0.0 sections 8.2.1 and 8.3.1 (function-level and
+server-side authorization), 7.4.1 and 7.4.2 (expired/revoked/disabled sessions),
+plus the Authentication, Session Management and Authorization Cheat Sheets.
+These are the relevant controls for this change, not a whole-application ASVS
+certification. Browser verification covers direct URLs, filters, native admin
+views, exact live cache prices, copying and mobile table scrolling.
 
 ### 7. Wrong vs Correct
 
-Wrong: add another pricing route or duplicate the public pricing data. Correct: reuse the existing shared navigation and TanStack document-navigation capabilities at directory links.
+Wrong: send SPA navigation to a path that Nginx serves as a different Astro
+page, or hide only the menu while requesting native data as an ordinary user.
+Correct: give the public directory its own URL, perform document navigation
+across app boundaries, and use the existing server-validated administrator role
+for the native pricing endpoint.

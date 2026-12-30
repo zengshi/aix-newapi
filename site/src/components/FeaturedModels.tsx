@@ -73,7 +73,7 @@ export function FeaturedModels() {
           </h2>
         </div>
         <a
-          href="/pricing"
+          href="/model-pricing"
           className="inline-flex items-center gap-1 text-sm font-medium text-[var(--accent)] hover:underline"
         >
           {pickText(lang, '查看全部模型定价', 'Explore full pricing table')}

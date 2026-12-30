@@ -53,7 +53,7 @@ export function SiteFooter() {
             </p>
             <ul className="space-y-2 text-[var(--fg-muted)]">
               <li>
-                <a href="/pricing" className="hover:text-[var(--fg)]">
+                <a href="/model-pricing" className="hover:text-[var(--fg)]">
                   {pickText(lang, '模型与实时定价', 'Models & Pricing')}
                 </a>
               </li>
