@@ -447,3 +447,52 @@ Applied OWASP Authentication and Session Management Cheat Sheets to the optional
 ### Status
 
 [OK] **Completed**
+
+
+## Session 13: Fallback rule list and detail drawer
+<!-- trellis-session: v=2 fp=ed4b5163fdb7b6ba -->
+
+**Date**: 2026-12-30
+**Task**: Fallback rule list and detail drawer
+**Branch**: `main`
+
+### Summary
+
+Added searchable fallback rule summaries, rule-scoped detail and topology drawer tabs, preserved drafts and channel serialization, and deployed verified production assets.
+
+### Main Changes
+
+Changed model fallback from expanded inline forms and a page-level graph to a searchable rule table with a rule-scoped side drawer. Global defaults and the JSON editor remain on the page. Closing retains unsaved drafts; existing whole-configuration Save Changes applies updates. Routing/backend/auth/billing code and schemas were not changed.
+
+Reuse: StaticDataTable and Table components provide the list, and Sheet, shared drawer-layout helpers and Tabs provide the drawer. The existing rule fields were moved into FallbackRuleForm instead of duplicated. The existing Canvas/Node topology now takes a single rule plus the global enabled flag and is loaded lazily only inside the topology tab. SettingsPageFormActions portals to the page header, which is inert behind a modal; the drawer uses the same shared Button and drawer footer patterns for its in-modal save action. No new generic table or drawer framework was introduced.
+
+Selection uses stable draft keys, so renaming, filtered rows and JSON reorder do not select another rule. New rule names avoid current draft-name collisions. Channel search, disabled/missing channel preservation, numeric IDs, zero retry budgets and TTFT fields retain their original serialization. Accessible labels were added for the moved fields, including target model/group and retry inputs. Save failures retain the draft and use existing mutation error reporting.
+
+New explanatory copy was added through add-missing-keys.mjs and i18n:sync for all seven locales; the temporary script was restored afterward. Updated the existing fallback spec and focused existing channel-selection test suite. No unrelated active task was archived.
+
+Validation:
+- 70 tests passed across five fallback/request-policy suites with --maxWorkers=1. An initial unrestricted test invocation was terminated (exit 143); the bounded retry passed.
+- Final focused rule/channel drawer suite and Bun typecheck were rerun after the final accessibility labels.
+- Affected-file oxlint and formatting checks, git diff --check and production Rsbuild build passed.
+- Docker builds used the existing aixrelay-build-cache builder and linux/amd64; cache mounts and resource limits were retained.
+- Browser QA uses intercepted fixture API responses/writes, never changes live fallback rules. It checks whole-row opening, keyboard/focus return, draft retention, named channel search and saved numeric IDs, TTFT preservation, legacy redirect, sidebar order, search/empty results, desktop/mobile width containment, long chips and all seven languages, including the explanation and topology tab. Zero application page or console errors.
+- Development-only Router Devtools intercepted a footer click; browser verification then ran against production-built assets without that development overlay. A language QA script initially overwrote its own preference on reload; corrected its init script to preserve explicit choices before completing seven-language checks.
+
+Deployment completed and production-built browser checks passed against https://aixrelay.com with fixture API writes intercepted, including all seven interface languages and desktop/mobile behavior. Actual public /api/status and anonymous /api/pricing returned 200 success, and the status history retained 21 models and 72 buckets.
+
+Final image: aix-newapi:fallback-rule-drawer-20261230, sha256:9aa12b33b7fbf7740503cac169872a4e8bf26b92bca7194dd77d2dbd53f0502d.
+Verified PostgreSQL backup, container configuration and routing snapshot: /var/backups/aixrelay/fallback-rule-drawer-20261230T143826Z. Preserved environment, mounts, port binding, networks and restart policy. Existing Bifrost container and routing configuration compared unchanged. Final rollback container: new-api-rollback-fallback-rule-drawer-20261230T143826Z. The original pre-feature container is also retained as new-api-rollback-fallback-rule-drawer-20261230T143551Z, with its backup under the corresponding timestamp.
+
+Both work commits were pushed to origin/main. Local development/preview servers were stopped. No deployment blockers remain.
+
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `77a790e54` | feat(fallback): show rules in a list with detail drawers |
+| `782717538` | fix(fallback): label target group and retry inputs |
+
+### Status
+
+[OK] **Completed**
