@@ -349,3 +349,37 @@ Localized the complete public model-pricing page in all seven New API interface 
 ### Status
 
 [OK] **Completed**
+
+
+## Session 11: Live homepage selections and MiniMax HY comparisons
+<!-- trellis-session: v=2 fp=350399d3ae41e180 -->
+
+**Date**: 2026-12-30
+**Task**: Live homepage selections and MiniMax HY comparisons
+**Branch**: `main`
+
+### Summary
+
+Updated both homepage entry points to the five requested latest models with live directory prices, and completed independently sourced MiniMax/Tencent official comparisons.
+
+### Main Changes
+
+- Homepage and embedded /stc/ share the Astro pricing script, New API default-group response, pure expression pricing and official reference data; removed stale hardcoded price fallbacks and updated examples/structured data.
+- Added MiniMax M3/M3.1 Flash/M4 USD references with exact 512k Standard-tier matching. Added HY4/HY4 Flash CNY references converted at the dated 2026-12-29 rate of 6.6726 CNY/USD, with official HY4 promotion expiry and seven-language higher-than-official labels.
+- Deployed 11 generated HTML pages/assets plus the legacy homepage mount; backup: /var/backups/aixrelay/homepage-models-references-20261230T135111Z. Existing hashed assets retained.
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `2ee6473ee` | feat(pricing): sync homepage models and complete official comparisons |
+
+### Testing
+
+- [OK] 28 site tests / 233 assertions, site TypeScript/Astro check and build, affected-file lint/format and diff checks passed; all 84 site keys complete across seven languages.
+- [OK] Local and production browser checks verified root/embedded homepage rates match the pricing directory at desktop/mobile sizes, MiniMax's four reference rows, HY warnings in seven languages, no document overflow, and zero page errors. Full seven-language pricing refresh/cross-tab checks also passed.
+- [OK] Official MiniMax and Tencent sources and dated FX endpoint verified; promotion expiry covered at the exact UTC boundary. Served root, embedded and pricing HTML hashes match the build.
+
+### Status
+
+[OK] **Completed**
