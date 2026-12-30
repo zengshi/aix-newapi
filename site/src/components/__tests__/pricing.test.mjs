@@ -1,15 +1,20 @@
 import { afterEach, expect, mock, spyOn, test } from 'bun:test'
 
 import { act, createElement } from 'react'
-import { createRoot } from 'react-dom/client'
-import { renderToStaticMarkup } from 'react-dom/server'
+import { hydrateRoot } from 'react-dom/client'
+import { renderToStaticMarkup, renderToString } from 'react-dom/server'
 
 import { JSDOM } from '../../../../web/node_modules/jsdom/lib/api.js'
+import catalogs from '../../i18n/catalogs.json'
+import { getInitialLang } from '../../lib/i18n'
 import { getOfficialSavings } from '../../lib/official-pricing'
 import { getModelPricing, formatDollar } from '../../lib/pricing'
 import { fetchViewerPricing } from '../../lib/pricing-api'
 import { ModelPricingRows } from '../ModelPricingRows'
 import { PricingExplorer } from '../PricingExplorer'
+import { PricingIntro } from '../PricingIntro'
+import { SiteFooter } from '../SiteFooter'
+import { SiteHeader } from '../SiteHeader'
 
 afterEach(() => mock.restore())
 
@@ -262,11 +267,16 @@ test('different input/output savings show a range and only zero prices show 100%
   expect(html).toContain('rel="noreferrer"')
 })
 
-test('group choices show names without multipliers and selecting a group still updates rates', async () => {
+test('language changes translate the full pricing page and retain filters, actual rates and shared preferences', async () => {
   const dom = new JSDOM('<div id="root"></div>', {
     url: 'https://aixrelay.com/model-pricing',
   })
   dom.window.localStorage.setItem('site-lang', 'en')
+  dom.window.document.documentElement.dataset.titleEn = 'Models & Pricing'
+  dom.window.document.head.innerHTML =
+    '<meta name="description"><meta property="og:title"><meta property="og:description">'
+  dom.window.document.documentElement.dataset.descriptionEn =
+    'Current input, output and cache rates from New API billing, with applicable groups and complete pricing tiers.'
   const globals = {
     window: dom.window,
     document: dom.window.document,
@@ -292,16 +302,46 @@ test('group choices show names without multipliers and selecting a group still u
     }
     return Response.json({
       success: true,
-      data: [tokenModel],
+      data: [
+        {
+          ...tokenModel,
+          description:
+            'Qwen vision-language model for visual reasoning, documents, and agent tasks',
+        },
+      ],
       quota_per_unit: 500000,
       group_ratio: { default: 0.097, premium: 0.2 },
       usable_group: { default: 'Standard', premium: 'Premium' },
     })
   })
   const container = dom.window.document.querySelector('#root')
-  const root = createRoot(container)
+  const fullPage = createElement(
+    'div',
+    null,
+    createElement(SiteHeader),
+    createElement(PricingIntro),
+    createElement(PricingExplorer),
+    createElement(SiteFooter)
+  )
+  container.innerHTML = renderToString(fullPage)
+  const secondIsland = dom.window.document.createElement('aside')
+  secondIsland.innerHTML = renderToString(createElement(PricingIntro))
+  dom.window.document.body.append(secondIsland)
+  const hydrationErrors = []
+  let root
+  let secondRoot
   try {
-    await act(async () => root.render(createElement(PricingExplorer)))
+    await act(async () => {
+      root = hydrateRoot(container, fullPage, {
+        onRecoverableError: (error) => hydrationErrors.push(error.message),
+      })
+    })
+    await act(async () => {
+      secondRoot = hydrateRoot(secondIsland, createElement(PricingIntro), {
+        onRecoverableError: (error) => hydrationErrors.push(error.message),
+      })
+    })
+    expect(hydrationErrors).toEqual([])
     const groups = container.querySelector('select[aria-label="Billing group"]')
     expect(Array.from(groups.options, (option) => option.textContent)).toEqual([
       'Standard',
@@ -317,8 +357,74 @@ test('group choices show names without multipliers and selecting a group still u
     })
     expect(container.textContent).toContain('$0.0300')
     expect(container.textContent).toContain('· Premium')
+    const search = container.querySelector('input[type="search"]')
+    const languageSelector = container.querySelector('header select')
+    expect(
+      Array.from(languageSelector.options, (option) => option.value)
+    ).toEqual(['zhCN', 'en', 'fr', 'ru', 'ja', 'vi', 'zhTW'])
+    for (const [language, htmlLanguage] of Object.entries({
+      zhCN: 'zh-CN',
+      zhTW: 'zh-TW',
+      en: 'en',
+      fr: 'fr',
+      ja: 'ja',
+      ru: 'ru',
+      vi: 'vi',
+    })) {
+      await act(async () => {
+        languageSelector.value = language
+        languageSelector.dispatchEvent(
+          new dom.window.Event('change', { bubbles: true })
+        )
+      })
+      const dictionary = catalogs[language].translation
+      expect(container.querySelector('h1').textContent).toBe(
+        dictionary['Models & Real-Time Pricing']
+      )
+      expect(container.querySelector('footer').textContent).toContain(
+        dictionary['Unified API Gateway for Open-Weight Models']
+      )
+      expect(container.textContent).toContain(
+        dictionary[
+          'Qwen vision-language model for visual reasoning, documents, and agent tasks'
+        ]
+      )
+      expect(search.getAttribute('placeholder')).toBe(
+        dictionary['Search models, vendors, or tags...']
+      )
+      expect(
+        Array.from(
+          container.querySelectorAll('th[scope="col"]'),
+          (header) => header.textContent
+        )
+      ).toContain(dictionary['Cache read'])
+      expect(dom.window.document.title).toBe(
+        `${dictionary['Models & Pricing']} · AixRelay`
+      )
+      expect(dom.window.document.documentElement.lang).toBe(htmlLanguage)
+      expect(dom.window.localStorage.getItem('i18nextLng')).toBe(language)
+      expect(getInitialLang()).toBe(language)
+      expect(groups.value).toBe('premium')
+      expect(container.textContent).toContain('$0.0300')
+    }
+    await act(async () => {
+      dom.window.localStorage.setItem('i18nextLng', 'fr')
+      dom.window.dispatchEvent(
+        new dom.window.StorageEvent('storage', {
+          key: 'i18nextLng',
+          newValue: 'fr',
+        })
+      )
+    })
+    expect(languageSelector.value).toBe('fr')
+    expect(container.querySelector('h1').textContent).toBe(
+      'Modèles et tarifs en temps réel'
+    )
   } finally {
-    await act(async () => root.unmount())
+    await act(async () => {
+      root?.unmount()
+      secondRoot?.unmount()
+    })
     dom.window.close()
     for (const [key, descriptor] of previous) {
       if (descriptor) Object.defineProperty(globalThis, key, descriptor)

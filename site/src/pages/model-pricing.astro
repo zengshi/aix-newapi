@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro'
 import { PricingExplorer } from '@/components/PricingExplorer'
+import { PricingIntro } from '@/components/PricingIntro'
 ---
 <BaseLayout
   titleZh="模型与实时定价"
@@ -10,20 +11,7 @@ import { PricingExplorer } from '@/components/PricingExplorer'
   currentPath="/model-pricing"
 >
   <section class="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
-    <div class="mb-8 max-w-2xl">
-      <p class="text-xs font-semibold uppercase tracking-wider text-[var(--accent)]">
-        <span data-i18n-lang="zh">实时透明定价</span>
-        <span data-i18n-lang="en">Live Pricing Directory</span>
-      </p>
-      <h1 class="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">
-        <span data-i18n-lang="zh">模型目录与实时费率</span>
-        <span data-i18n-lang="en">Models & Real-Time Pricing</span>
-      </h1>
-      <p class="mt-2.5 text-sm text-[var(--fg-muted)]">
-        <span data-i18n-lang="zh">所有模型与费率直接同步自后台计费中心，按厂商、计费方式或关键词快速检索。</span>
-        <span data-i18n-lang="en">All models and current rates sync live from the billing engine. Filter by vendor, billing mode, or keyword.</span>
-      </p>
-    </div>
+    <PricingIntro client:load />
 
     <PricingExplorer client:load />
   </section>

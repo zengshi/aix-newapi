@@ -4,18 +4,21 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "astro dev --host 0.0.0.0 --port 4321",
-    "build": "astro build",
+    "dev": "node scripts/sync-i18n.mjs --check && astro dev --host 0.0.0.0 --port 4321",
+    "build": "node scripts/sync-i18n.mjs --check && astro build",
     "preview": "astro preview --host 0.0.0.0 --port 4321",
-    "check": "astro check && tsc --noEmit"
+    "check": "node scripts/sync-i18n.mjs --check && astro check && tsc --noEmit",
+    "i18n:sync": "node scripts/sync-i18n.mjs"
   },
   "dependencies": {
     "@astrojs/react": "^4.2.1",
     "@tailwindcss/vite": "^4.1.4",
     "astro": "^5.7.10",
+    "i18next": "^26.5.3",
     "lucide-react": "^0.511.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
+    "react-i18next": "^17.1.0",
     "tailwindcss": "^4.1.4"
   },
   "devDependencies": {

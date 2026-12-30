@@ -24,7 +24,7 @@ const fullTitle = `${titleZh} · ${siteConfig.brand.name}`
 const canonicalUrl = new URL(currentPath, siteConfig.brand.domain).toString()
 ---
 <!doctype html>
-<html lang="zh-CN" data-lang={siteConfig.defaults.lang}>
+<html lang="zh-CN" data-lang={siteConfig.defaults.lang} data-title-en={titleEn} data-description-en={descriptionEn} data-title-zh={titleZh} data-description-zh={descriptionZh}>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -36,29 +36,15 @@ const canonicalUrl = new URL(currentPath, siteConfig.brand.domain).toString()
     <meta property="og:url" content={canonicalUrl} />
     <link rel="canonical" href={canonicalUrl} />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <script is:inline data-default-theme={siteConfig.defaults.theme} data-default-lang={siteConfig.defaults.lang} data-title-zh={titleZh} data-title-en={titleEn} data-desc-zh={descriptionZh} data-desc-en={descriptionEn} data-brand={siteConfig.brand.name}>
+    <script is:inline data-default-theme={siteConfig.defaults.theme}>
       ;(function () {
         var s = document.currentScript
         var defTheme = (s && s.dataset.defaultTheme) || 'system'
-        var defLang = (s && s.dataset.defaultLang) || 'zh'
         try {
           var savedTheme = localStorage.getItem('site-theme') || defTheme
           var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
           var isDark = savedTheme === 'dark' || (savedTheme === 'system' && prefersDark)
           document.documentElement.classList.toggle('dark', isDark)
-
-          var savedLang = localStorage.getItem('site-lang')
-          var lang = savedLang === 'zh' || savedLang === 'en' ? savedLang : defLang
-          document.documentElement.setAttribute('data-lang', lang)
-          document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en'
-          if (s) {
-            var t = lang === 'zh' ? s.dataset.titleZh : s.dataset.titleEn
-            var d = lang === 'zh' ? s.dataset.descZh : s.dataset.descEn
-            var b = s.dataset.brand || ''
-            if (t && b) document.title = t + ' · ' + b
-            var metaDesc = document.querySelector('meta[name="description"]')
-            if (metaDesc && d) metaDesc.setAttribute('content', d)
-          }
 
           // Preserve affiliate code (?aff=xxx) using the exact key New API reads.
           var aff = new URLSearchParams(window.location.search).get('aff')
@@ -74,6 +60,6 @@ const canonicalUrl = new URL(currentPath, siteConfig.brand.domain).toString()
     <main class="flex-1">
       <slot />
     </main>
-    <SiteFooter client:visible />
+    <SiteFooter client:load />
   </body>
 </html>

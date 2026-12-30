@@ -216,3 +216,75 @@ page, or hide only the menu while requesting native data as an ordinary user.
 Correct: give the public directory its own URL, perform document navigation
 across app boundaries, and use the existing server-validated administrator role
 for the native pricing endpoint.
+
+## Public pricing localization
+
+### 1. Scope / Trigger
+
+The complete `/model-pricing` page, including shared navigation/footer, title,
+filters, table, cache units, model descriptions and state messages, supports the
+same seven interface languages as the console. Other Astro page bodies retain
+their existing bilingual fallback until migrated.
+
+### 2. Signatures
+
+`getInitialLang()`, `setSiteLang(language)`, `useSiteLang()` and
+`useSiteTranslation(language?)` live in `site/src/lib/i18n.ts`. Reuse
+`web/src/i18n/languages.ts` for language choices, detection and Intl conversion.
+`bun run i18n:sync` in `site/` generates the minimal site catalog from console
+locale files. Site dev/check/build commands verify that generated data is fresh.
+
+### 3. Contracts
+
+Use a separate i18next instance with the console's English source keys and seven
+locale files. Add translations through the required web translation script and
+run web i18n sync, followed by site i18n sync. Dynamic metadata/navigation keys
+belong in `site/src/i18n/keys.json`; literal `t()` calls are discovered with the
+TypeScript parser. Do not import the full console runtime or all console locale
+data into the Astro bundle. The console LanguageSwitcher requires its auth
+store, API client, Base UI and console styles; the site's native labeled select
+reuses the language options without coupling these separate applications.
+
+Read `i18nextLng` before legacy `site-lang`, then browser preferences; persist
+explicit choices to both keys and synchronize open tabs through storage events.
+Chinese legacy/browser tags normalize to zhCN/zhTW. Set the document's BCP-47
+language through toIntlLocale, update title/description/Open Graph metadata and
+retain valid bilingual fallback attributes for unmigrated Astro markup.
+
+Every independent React island hydrates using the server's default language,
+then restores the shared preference. Bind useTranslation to that island's
+current state: another island can change the shared instance before hydration.
+Language changes retain current filters, group choice and exact calculated
+rates. Translate known model descriptions; preserve unknown administrator text
+as its fallback and include translated descriptions in model search.
+
+### 4. Validation & Error Matrix
+
+- Missing translation or stale generated catalog: fail site dev/check/build.
+- Blocked browser storage: use browser detection and permit in-memory switching.
+- Unknown language: use the console's English fallback.
+- API loading/error/empty states: translate through the same locale catalog.
+- Missing description translation: preserve the supplied text and model ID.
+
+### 5. Good / Base / Bad Cases
+
+Good: a saved zhTW console preference overrides legacy site English and produces
+a Traditional Chinese page, including its title and cache labels. Base: old
+`site-lang=zh` retains Simplified Chinese. Bad: initializing each island directly
+from a globally changed i18next language causes hydration errors.
+
+### 6. Tests Required
+
+Site i18n tests cover seven stored languages, browser aliases, legacy preferences
+and blocked storage. The pricing integration hydrates independently scheduled
+islands, switches every language and checks full-page text, model descriptions,
+metadata, unchanged group rates and cross-tab preference events. Browser checks
+cover all seven languages at desktop/mobile widths, refresh persistence, actual
+cross-tab switching, errors and document/table overflow without page exceptions.
+
+### 7. Wrong vs Correct
+
+Wrong: hard-code English navigation while translating only table headers, or
+keep a second manually maintained set of translations in the site. Correct:
+use the console's source dictionaries, a generated subset and reactive hooks
+throughout the complete pricing page.

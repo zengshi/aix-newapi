@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 
 import type { PricingItem } from '@/lib/api'
-import { pickText, type SiteLang } from '@/lib/i18n'
+import { useSiteTranslation, type SiteLang } from '@/lib/i18n'
 import { getOfficialSavings } from '@/lib/official-pricing'
 import { formatDollar, getModelPricing } from '@/lib/pricing'
 
@@ -17,6 +17,7 @@ type Props = {
 }
 
 export function ModelPricingRows(props: Props) {
+  const { t } = useSiteTranslation(props.lang)
   const pricing = getModelPricing(
     props.item,
     props.quotaPerUnit,
@@ -37,11 +38,7 @@ export function ModelPricingRows(props: Props) {
             <VendorBadge name={props.vendor} />
           </td>
           <td colSpan={5} className='px-4 py-4 text-xs text-[var(--fg-muted)]'>
-            {pickText(
-              props.lang,
-              '自定义计费，适用价格请联系支持确认。',
-              'Custom billing. Contact support to confirm applicable rates.'
-            )}
+            {t('Custom billing. Contact support to confirm applicable rates.')}
           </td>
         </tr>
       </tbody>
@@ -68,7 +65,9 @@ export function ModelPricingRows(props: Props) {
                 {props.copyButton}
                 {props.item.description && (
                   <p className='mt-1 line-clamp-2 text-xs font-normal text-[var(--fg-subtle)]'>
-                    {props.item.description}
+                    {t(props.item.description, {
+                      defaultValue: props.item.description,
+                    })}
                   </p>
                 )}
               </th>
@@ -86,9 +85,7 @@ export function ModelPricingRows(props: Props) {
               className='code-block px-4 py-4 text-sm font-medium'
             >
               {formatDollar(tier.fixedPrice ?? 0)} /{' '}
-              {tier.imageCount
-                ? pickText(props.lang, '张', 'image')
-                : pickText(props.lang, '次', 'request')}
+              {tier.imageCount ? t('image') : t('request')}
             </td>
           ) : (
             <>
@@ -112,8 +109,10 @@ export function ModelPricingRows(props: Props) {
                     <span className='code-block font-medium'>
                       {formatDollar(tier.prices.cc)}
                     </span>
-                    {pricing.cacheMode === 'claude' && ' / 5m'}
-                    {pricing.cacheMode === 'gpt' && ' / 30m'}
+                    {pricing.cacheMode === 'claude' &&
+                      ` / ${t('{{count}} min', { count: 5 })}`}
+                    {pricing.cacheMode === 'gpt' &&
+                      ` / ${t('{{count}} min', { count: 30 })}`}
                   </div>
                 )}
                 {tier.prices.cc1h != null && (
@@ -121,7 +120,7 @@ export function ModelPricingRows(props: Props) {
                     <span className='code-block font-medium'>
                       {formatDollar(tier.prices.cc1h)}
                     </span>{' '}
-                    / 1h
+                    / {t('{{count}} h', { count: 1 })}
                   </div>
                 )}
                 {tier.prices.cc12h != null && (
@@ -129,7 +128,7 @@ export function ModelPricingRows(props: Props) {
                     <span className='code-block font-medium'>
                       {formatDollar(tier.prices.cc12h)}
                     </span>{' '}
-                    / 12h
+                    / {t('{{count}} h', { count: 12 })}
                   </div>
                 )}
               </td>
@@ -147,11 +146,7 @@ export function ModelPricingRows(props: Props) {
       {pricing.requestRules.length > 0 && (
         <tr>
           <td colSpan={7} className='px-4 pb-4 text-xs text-[var(--fg-muted)]'>
-            {pickText(
-              props.lang,
-              '附加倍率（满足条件时）：',
-              'Additional multipliers (when matched): '
-            )}
+            {t('Additional multipliers (when matched): ')}
             {pricing.requestRules.map((rule) => (
               <span key={rule.id} className='mr-4 inline-block break-all'>
                 {rule.condition} → {rule.multiplier}×
@@ -173,32 +168,27 @@ export function ModelPricingRows(props: Props) {
                 <span>{tier.label}</span>
                 {tier.prices.img != null && (
                   <span>
-                    {pickText(props.lang, '图像输入', 'Image input')}:{' '}
-                    {formatDollar(tier.prices.img)}
+                    {t('Image input')}: {formatDollar(tier.prices.img)}
                   </span>
                 )}
                 {tier.prices.img_o != null && (
                   <span>
-                    {pickText(props.lang, '图像输出', 'Image output')}:{' '}
-                    {formatDollar(tier.prices.img_o)}
+                    {t('Image output')}: {formatDollar(tier.prices.img_o)}
                   </span>
                 )}
                 {tier.prices.img_cr != null && (
                   <span>
-                    {pickText(props.lang, '图像缓存读取', 'Image cache read')}:{' '}
-                    {formatDollar(tier.prices.img_cr)}
+                    {t('Image cache read')}: {formatDollar(tier.prices.img_cr)}
                   </span>
                 )}
                 {tier.prices.ai != null && (
                   <span>
-                    {pickText(props.lang, '音频输入', 'Audio input')}:{' '}
-                    {formatDollar(tier.prices.ai)}
+                    {t('Audio input')}: {formatDollar(tier.prices.ai)}
                   </span>
                 )}
                 {tier.prices.ao != null && (
                   <span>
-                    {pickText(props.lang, '音频输出', 'Audio output')}:{' '}
-                    {formatDollar(tier.prices.ao)}
+                    {t('Audio output')}: {formatDollar(tier.prices.ao)}
                   </span>
                 )}
               </div>
@@ -215,6 +205,7 @@ function SavingsCell(props: {
   tier: Parameters<typeof getOfficialSavings>[1]
   lang: SiteLang
 }) {
+  const { t } = useSiteTranslation(props.lang)
   const savings = getOfficialSavings(props.modelName, props.tier)
   if (!savings) return <span className='text-[var(--fg-subtle)]'>—</span>
   return (
@@ -222,7 +213,7 @@ function SavingsCell(props: {
       href={savings.source}
       target='_blank'
       rel='noreferrer'
-      aria-label={`${pickText(props.lang, '比官方优惠', 'Savings vs official')}: ${savings.label} (${props.modelName})`}
+      aria-label={`${t('Savings vs official')}: ${savings.label} (${props.modelName})`}
       className='text-[var(--accent)] underline decoration-dotted underline-offset-4'
     >
       {savings.label}
