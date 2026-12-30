@@ -70,6 +70,7 @@ export function VendorLink(props: VendorLinkProps) {
   return (
     <Link
       to='/pricing'
+      reloadDocument
       search={{ vendor: props.vendor }}
       className={cn(
         'hover:text-foreground underline decoration-current/40 decoration-1 underline-offset-2 transition-colors hover:decoration-current',

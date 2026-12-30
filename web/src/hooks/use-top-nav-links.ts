@@ -74,7 +74,14 @@ export function useTopNavLinks(): TopNavLink[] {
   const pricing = modules?.pricing
   if (pricing && typeof pricing === 'object' && pricing.enabled) {
     const requiresAuth = pricing.requireAuth && !isAuthed
-    links.push({ title: t('Model Square'), href: '/pricing', requiresAuth })
+    // Pricing is served by the marketing site at this shared-domain path.
+    links.push({
+      title: t('Model Square'),
+      href: '/pricing',
+      requiresAuth,
+      external: true,
+      newTab: false,
+    })
   }
 
   links.push({

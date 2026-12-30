@@ -1661,7 +1661,7 @@ export function ModelDetails() {
   }, [models, modelId])
 
   const handleBack = () => {
-    navigate({ to: '/pricing', search })
+    navigate({ to: '/pricing', search, reloadDocument: true })
   }
 
   if (isLoading) {

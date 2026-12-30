@@ -100,3 +100,36 @@ Good: a primary sends only an empty assistant role, times out after 5000 ms, the
 Wrong: count HTTP headers or an empty assistant role as the first token, or write keepalive bytes before choosing a usable provider. Correct: hold startup until output or a startup error is known, then replay the original bytes.
 
 For same-model provider chains, pin channel IDs and use zero cooldown: the current target breaker is keyed by model and group, so positive cooldown can suppress every provider together. Concrete-model migrations must add matching rules when additional models are exposed. Preserve disabled groups and provider-local aliases; importing an unreferenced provider does not enable it in a live chain.
+
+## Shared-domain pricing navigation
+
+### 1. Scope / Trigger
+
+The production split deployment serves the Astro pricing directory at `/pricing` and `/pricing/`, while the Go console still registers a React route with that URL. Internal SPA navigation must not render a different directory from a direct request or refresh.
+
+### 2. Signatures
+
+`useTopNavLinks()` marks the pricing entry `external: true, newTab: false`; shared navigation components render its existing same-tab anchor path. Other console links to the pricing directory use TanStack Router's `reloadDocument`; the model details back action sets `reloadDocument: true` on `navigate`.
+
+### 3. Contracts
+
+The top navigation, homepage calls to action, overview quick actions, vendor directory links and model-details back action load `/pricing` as a document. Keep model-specific `/pricing/$modelId` pages and administrator model-price settings available. Both site and console obtain prices from the existing `/api/pricing`; navigation changes do not alter billing or database state. Preserve existing source attribution and pricing access flags.
+
+### 4. Validation / Error Matrix
+
+- Console pricing click: one document request in the current tab.
+- Browser refresh: the same public directory title and content.
+- Authenticated or anonymous navigation configuration: preserve `requiresAuth` while using the document target.
+- Model detail link: retain its existing detail URL; returning to the directory uses a document request.
+
+### 5. Good / Base / Bad Cases
+
+Good: a header click and a pasted `/pricing` URL both render the Astro directory. Base: a console-only deployment still serves the registered React directory on a document request. Bad: SPA navigation intercepts the shared path and displays a second directory until refresh.
+
+### 6. Tests Required
+
+`web/src/hooks/__tests__/top-nav-navigation.test.tsx` verifies the document target and current-tab behavior with both user states. Run the existing overview and pricing suites, frontend typecheck and affected-file lint. Browser verification observes an actual navigation request, the canonical document after refresh, and unchanged model detail routes.
+
+### 7. Wrong vs Correct
+
+Wrong: add another pricing route or duplicate the public pricing data. Correct: reuse the existing shared navigation and TanStack document-navigation capabilities at directory links.
