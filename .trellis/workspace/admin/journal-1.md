@@ -182,3 +182,36 @@ Moved model fallback into channel navigation and replaced numeric channel entry 
 ### Status
 
 [OK] **Completed**
+
+
+## Session 6: Fallback log visibility and routing topology
+<!-- trellis-session: v=2 fp=aac8da62ee928407 -->
+
+**Date**: 2026-12-30
+**Task**: Fallback log visibility and routing topology
+**Branch**: `main`
+
+### Summary
+
+Added routing topology preview and hid internal fallback failures from user log APIs; deployed and verified.
+
+### Main Changes
+
+- Kept intermediate errors as admin evidence; user list, token history, pagination and export show only terminal results, with compatibility for recovered legacy logs and visible ingress rejections.
+- Reused lazy-loaded Canvas, Node and SettingsCard for an editable routing preview; semantic detail keys prevent duplicate model-name warnings; synchronized all seven locales while preserving existing translations.
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `f13da4930` | fix(fallback): hide internal attempts from user logs |
+
+### Testing
+
+- [OK] 98 frontend tests passed across nine suites; typecheck passed for 1535 files; changed TS files passed lint and formatting. Desktop/mobile local and production-asset browser checks passed with zero application console or page errors.
+- [OK] Go fallback/log/export tests passed against SQLite 3.50.4, MySQL 8.4.13, PostgreSQL 16.14 and ClickHouse 25.3.14.14 using AUDIT_MYSQL_DSN, AUDIT_POSTGRES_DSN and AUDIT_CLICKHOUSE_DSN; no schema migration was introduced.
+- [OK] Built linux/amd64 image with aixrelay-build-cache. Gateway integration confirmed recovered requests have admin/user row counts 2/1 and exhausted requests 3/1. Deployed after verified dump and container snapshots in /var/backups/aixrelay/fallback-visibility-topology-20261230T065843Z; rollback container retained. Routing configuration and Bifrost unchanged; 21-model status checks and two live model calls passed; token logs each returned one consume record.
+
+### Status
+
+[OK] **Completed**
