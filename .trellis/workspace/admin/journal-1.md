@@ -315,3 +315,37 @@ Deployed vendor logos, four-decimal prices and sourced savings; hid group multip
 ### Status
 
 [OK] **Completed**
+
+
+## Session 10: Public pricing seven-language localization
+<!-- trellis-session: v=2 fp=9da551a7849d172b -->
+
+**Date**: 2026-12-30
+**Task**: Public pricing seven-language localization
+**Branch**: `main`
+
+### Summary
+
+Localized the complete public model-pricing page in all seven New API interface languages and deployed the static site.
+
+### Main Changes
+
+- Reused console locale dictionaries and language detection, generated an 80-key site catalog, and translated navigation, footer, model descriptions, filters, units, states and metadata.
+- Shared i18nextLng preference supports reload and cross-tab synchronization; independent Astro islands hydrate without language mismatches.
+- Deployed all 10 generated HTML pages and hashed assets without deleting existing assets; backup: /var/backups/aixrelay/pricing-i18n-20261230T112558Z/site-dist.
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `97759760d` | feat(i18n): localize public pricing in seven languages |
+
+### Testing
+
+- [OK] 25 site tests passed with 195 assertions; web TypeScript, site check/build, affected-file lint/format and git diff checks passed.
+- [OK] Local and live production browsers each passed all seven languages at desktop and mobile widths (14 cases), refresh persistence, cross-tab changes and preserved exact model prices, with zero page errors.
+- [OK] All 10 deployed HTML files match build hashes; production model-pricing HTML also matches the build.
+
+### Status
+
+[OK] **Completed**
