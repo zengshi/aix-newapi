@@ -134,7 +134,10 @@ export interface CampaignCoupon {
   expired_time: number
 }
 
-async function fetchJson<T>(path: string, signal?: AbortSignal): Promise<T | null> {
+async function fetchJson<T>(
+  path: string,
+  signal?: AbortSignal
+): Promise<T | null> {
   try {
     const res = await fetch(path, {
       credentials: 'include',
@@ -148,52 +151,104 @@ async function fetchJson<T>(path: string, signal?: AbortSignal): Promise<T | nul
   }
 }
 
-export async function fetchPublicStatus(signal?: AbortSignal): Promise<PublicStatusData | null> {
-  const res = await fetchJson<{ success?: boolean; data?: PublicStatusData }>('/api/status', signal)
+export async function fetchPublicStatus(
+  signal?: AbortSignal
+): Promise<PublicStatusData | null> {
+  const res = await fetchJson<{ success?: boolean; data?: PublicStatusData }>(
+    '/api/status',
+    signal
+  )
   return res?.success ? (res.data ?? null) : null
 }
 
-export async function fetchCurrentUser(signal?: AbortSignal): Promise<UserSelfData | null> {
-  const res = await fetchJson<{ success?: boolean; data?: UserSelfData }>('/api/user/self', signal)
+export async function fetchCurrentUser(
+  signal?: AbortSignal
+): Promise<UserSelfData | null> {
+  const res = await fetchJson<{ success?: boolean; data?: UserSelfData }>(
+    '/api/user/self',
+    signal
+  )
   return res?.success && res.data?.id ? res.data : null
 }
 
-export async function fetchPricing(signal?: AbortSignal): Promise<PricingResponse | null> {
-  const res = await fetchJson<PricingResponse>('/api/pricing', signal)
-  return res?.success ? res : null
+export async function fetchPricing(
+  signal?: AbortSignal
+): Promise<PricingResponse | null> {
+  try {
+    const response = await fetch('/api/pricing', {
+      credentials: 'omit',
+      cache: 'no-store',
+      headers: { Accept: 'application/json' },
+      signal,
+    })
+    if (!response.ok) return null
+    const pricing = (await response.json()) as PricingResponse
+    return pricing.success && Array.isArray(pricing.data) ? pricing : null
+  } catch {
+    return null
+  }
 }
 
-export async function fetchStateMonitorStatus(signal?: AbortSignal): Promise<StateMonitorStatus | null> {
-  const res = await fetchJson<{ success?: boolean; data?: StateMonitorStatus }>('/api/state-monitor/status', signal)
+export async function fetchStateMonitorStatus(
+  signal?: AbortSignal
+): Promise<StateMonitorStatus | null> {
+  const res = await fetchJson<{ success?: boolean; data?: StateMonitorStatus }>(
+    '/api/state-monitor/status',
+    signal
+  )
   return res?.success ? (res.data ?? null) : null
 }
 
-export async function fetchStateMonitorHistory(hours = 24, signal?: AbortSignal): Promise<StateMonitorHistory | null> {
-  const res = await fetchJson<{ success?: boolean; data?: StateMonitorHistory }>(
+export async function fetchStateMonitorHistory(
+  hours = 24,
+  signal?: AbortSignal
+): Promise<StateMonitorHistory | null> {
+  const res = await fetchJson<{
+    success?: boolean
+    data?: StateMonitorHistory
+  }>(
     `/api/state-monitor/history?hours=${encodeURIComponent(String(hours))}&buckets=72`,
     signal
   )
   const history = res?.success ? (res.data ?? null) : null
   // An older backend cannot provide the requested resolution. Show the retry
   // state during a staggered rollout instead of relabeling hourly data.
-  if (history?.enabled && (history.bucketCount !== 72 || history.bucketMinutes !== hours * 60 / 72)) return null
+  if (
+    history?.enabled &&
+    (history.bucketCount !== 72 || history.bucketMinutes !== (hours * 60) / 72)
+  ) {
+    return null
+  }
   return history
 }
 
 export async function fetchCampaignCoupons(
   campaign: string,
   signal?: AbortSignal
-): Promise<{ success: boolean; message?: string; data: CampaignCoupon[] } | null> {
+): Promise<{
+  success: boolean
+  message?: string
+  data: CampaignCoupon[]
+} | null> {
   const query = campaign ? `?campaign=${encodeURIComponent(campaign)}` : ''
-  return fetchJson<{ success: boolean; message?: string; data: CampaignCoupon[] }>(`/api/coupon${query}`, signal)
+  return fetchJson<{
+    success: boolean
+    message?: string
+    data: CampaignCoupon[]
+  }>(`/api/coupon${query}`, signal)
 }
 
 export async function fetchLegalDocument(
   endpoint: '/api/privacy-policy' | '/api/user-agreement',
   signal?: AbortSignal
 ): Promise<string | null> {
-  const res = await fetchJson<{ success?: boolean; data?: string }>(endpoint, signal)
-  return res?.success && typeof res.data === 'string' && res.data.trim() ? res.data : null
+  const res = await fetchJson<{ success?: boolean; data?: string }>(
+    endpoint,
+    signal
+  )
+  return res?.success && typeof res.data === 'string' && res.data.trim()
+    ? res.data
+    : null
 }
 
 export function getRuntimeApiBaseUrl(): string {
@@ -215,14 +270,20 @@ export function withAffiliateParam(path: string): string {
   }
 }
 
-export function formatUsdPerMillion(modelRatio: number, groupRatio = 1): string {
+export function formatUsdPerMillion(
+  modelRatio: number,
+  groupRatio = 1
+): string {
   const price = modelRatio * 2 * groupRatio
   if (price === 0) return '$0.00'
   if (price < 0.01) return `$${price.toFixed(4)}`
   return `$${price.toFixed(2)}`
 }
 
-export function formatPerRequestUsd(modelPrice: number, groupRatio = 1): string {
+export function formatPerRequestUsd(
+  modelPrice: number,
+  groupRatio = 1
+): string {
   const price = modelPrice * groupRatio
   if (price === 0) return '$0.00'
   if (price < 0.01) return `$${price.toFixed(4)}`

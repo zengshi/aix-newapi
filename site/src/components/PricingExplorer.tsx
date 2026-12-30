@@ -218,14 +218,7 @@ export function PricingExplorer() {
           {t(
             'Displayed rates include the selected group multiplier. Token prices are in USD per million tokens.'
           )}
-          {!viewer && (
-            <>
-              {' '}
-              <a href='/sign-in' className='underline'>
-                {t('Sign in for your account rates')}
-              </a>
-            </>
-          )}
+          {!viewer && <span> {t('Public prices. No sign-in required.')}</span>}
         </p>
         {viewer && (viewer.role ?? 0) >= 10 && (
           <a
@@ -248,9 +241,7 @@ export function PricingExplorer() {
       {!loading && error && (
         <div role='alert' className='card-surface p-10 text-center'>
           <p className='text-sm'>
-            {t(
-              'Current prices could not be loaded. Retry or sign in to continue.'
-            )}
+            {t('Prices are temporarily unavailable. Please try again.')}
           </p>
           <button
             type='button'

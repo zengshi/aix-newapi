@@ -364,14 +364,16 @@
       <div class="mx-auto max-w-7xl">
         <div class="mx-auto max-w-5xl" data-aos="fade-up">
           <div class="overflow-hidden rounded-2xl bg-white/[0.20] shadow-[0_18px_48px_rgba(29,111,251,0.12)] backdrop-blur-xl">
-            <div class="overflow-x-auto">
-              <table class="w-full border-collapse text-xs sm:text-sm">
+            <p class="border-b border-blue-200/25 px-4 py-2 text-xs text-wine/65 sm:hidden"><!-- pricing-scroll-hint --></p>
+            <div class="overflow-x-auto" role="region" tabindex="0" aria-label="{{pricing-scroll-label}}">
+              <table class="w-full min-w-[640px] border-collapse text-xs sm:text-sm">
                 <caption class="sr-only">AixRelay model pricing and public reference rates in USD per million input and output tokens</caption>
                 <thead class="border-b border-blue-200/25 text-left text-xs font-semibold uppercase tracking-wide text-wine/55">
                   <tr>
                     <th scope="col" class="px-2.5 py-3 sm:px-5">Selected models <span class="block font-normal normal-case tracking-normal">USD / 1M tokens</span></th>
                     <th scope="col" class="px-2.5 py-3 text-right sm:px-5">AixRelay rate</th>
                     <th scope="col" class="px-2.5 py-3 text-right sm:px-5">Public reference rate</th>
+                    <th scope="col" class="px-2.5 py-3 text-right sm:px-5"><!-- savings-heading --></th>
                   </tr>
                 </thead>
                 <tbody id="model-price-rows" class="divide-y divide-blue-200/20 text-wine" aria-busy="true">
@@ -397,6 +399,9 @@
                         <span class="text-left text-xs">Out</span> <span data-rate="official-output">—</span>
                       </span>
                     </td>
+                    <td class="whitespace-nowrap px-2.5 py-3 text-right text-sm font-semibold text-emerald-700 sm:px-5">
+                      <a data-savings href="/model-pricing" target="_blank" rel="noopener" class="underline decoration-dotted underline-offset-4">—</a>
+                    </td>
                   </tr>
                   <tr data-model-price-row="glm-5.4">
                     <th scope="row" class="px-2.5 py-3 text-left sm:px-5">
@@ -419,6 +424,9 @@
                         <span class="text-left text-xs">In</span> <span data-rate="official-input">—</span>
                         <span class="text-left text-xs">Out</span> <span data-rate="official-output">—</span>
                       </span>
+                    </td>
+                    <td class="whitespace-nowrap px-2.5 py-3 text-right text-sm font-semibold text-emerald-700 sm:px-5">
+                      <a data-savings href="/model-pricing" target="_blank" rel="noopener" class="underline decoration-dotted underline-offset-4">—</a>
                     </td>
                   </tr>
                   <tr data-model-price-row="kimi-k3.1-pro">
@@ -443,6 +451,9 @@
                         <span class="text-left text-xs">Out</span> <span data-rate="official-output">—</span>
                       </span>
                     </td>
+                    <td class="whitespace-nowrap px-2.5 py-3 text-right text-sm font-semibold text-emerald-700 sm:px-5">
+                      <a data-savings href="/model-pricing" target="_blank" rel="noopener" class="underline decoration-dotted underline-offset-4">—</a>
+                    </td>
                   </tr>
                   <tr data-model-price-row="mimo-v2.6-pro">
                     <th scope="row" class="px-2.5 py-3 text-left sm:px-5">
@@ -466,6 +477,9 @@
                         <span class="text-left text-xs">Out</span> <span data-rate="official-output">—</span>
                       </span>
                     </td>
+                    <td class="whitespace-nowrap px-2.5 py-3 text-right text-sm font-semibold text-emerald-700 sm:px-5">
+                      <a data-savings href="/model-pricing" target="_blank" rel="noopener" class="underline decoration-dotted underline-offset-4">—</a>
+                    </td>
                   </tr>
                   <tr data-model-price-row="qwen4-max">
                     <th scope="row" class="px-2.5 py-3 text-left sm:px-5">
@@ -488,6 +502,9 @@
                         <span class="text-left text-xs">In</span> <span data-rate="official-input">—</span>
                         <span class="text-left text-xs">Out</span> <span data-rate="official-output">—</span>
                       </span>
+                    </td>
+                    <td class="whitespace-nowrap px-2.5 py-3 text-right text-sm font-semibold text-emerald-700 sm:px-5">
+                      <a data-savings href="/model-pricing" target="_blank" rel="noopener" class="underline decoration-dotted underline-offset-4">—</a>
                     </td>
                   </tr>
                 </tbody>

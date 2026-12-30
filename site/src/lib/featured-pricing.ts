@@ -1,12 +1,14 @@
 import { siteConfig } from '../config/site.config'
 import type { PricingResponse } from './api'
-import { getOfficialReference } from './official-pricing'
+import { getOfficialReference, getOfficialSavings } from './official-pricing'
 import { formatDollar, getModelPricing } from './pricing'
 
 /** Use the directory's default-group rates, without static price fallbacks. */
-export function getFeaturedPricing(
-  pricing: PricingResponse | null
-): { name: string; rates: Record<string, string> }[] {
+export function getFeaturedPricing(pricing: PricingResponse | null): {
+  name: string
+  rates: Record<string, string>
+  savings: ReturnType<typeof getOfficialSavings>
+}[] {
   if (!pricing?.success) return []
   const ratio = pricing.group_ratio?.default
   if (ratio == null) return []
@@ -22,6 +24,7 @@ export function getFeaturedPricing(
     }
     const display = getModelPricing(item, pricing.quota_per_unit ?? 0, ratio)
     const rates: Record<string, string> = {}
+    let savings: ReturnType<typeof getOfficialSavings> = null
     if (display?.tiers.length === 1) {
       const tier = display.tiers[0]
       if (
@@ -33,6 +36,7 @@ export function getFeaturedPricing(
         rates.input = formatDollar(tier.prices.p ?? 0)
         rates.output = formatDollar(tier.prices.c ?? 0)
         const official = getOfficialReference(name, tier)
+        savings = getOfficialSavings(name, tier)
         if (official) {
           for (const field of ['input', 'output'] as const) {
             const prices = official[field]
@@ -46,6 +50,6 @@ export function getFeaturedPricing(
         }
       }
     }
-    return [{ name, rates }]
+    return [{ name, rates, savings }]
   })
 }

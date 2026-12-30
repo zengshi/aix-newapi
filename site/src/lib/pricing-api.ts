@@ -1,4 +1,5 @@
-import type { PricingResponse, UserSelfData } from './api'
+import { hasSessionHint } from '../../../web/src/lib/session-hint'
+import { fetchPricing, type PricingResponse, type UserSelfData } from './api'
 
 export type ViewerPricing = {
   pricing: PricingResponse
@@ -15,34 +16,29 @@ async function loadViewerPricing(): Promise<ViewerPricing | null> {
       cache: 'no-store',
       headers: { Accept: 'application/json' },
     })
-    let viewer: UserSelfData | null = null
-    let accessToken: string | undefined
-    if (refresh.ok) {
-      const body = await refresh.json()
-      if (
-        !body.success ||
-        typeof body.data?.access_token !== 'string' ||
-        !body.data.access_token ||
-        !body.data.user?.id
-      ) {
-        return null
-      }
-      accessToken = body.data.access_token
-      viewer = body.data.user
-    } else if (refresh.status !== 401) {
-      // Do not mistake a temporary session failure for public group pricing.
+    if (!refresh.ok) return null
+    const body = await refresh.json()
+    if (
+      !body.success ||
+      typeof body.data?.access_token !== 'string' ||
+      !body.data.access_token ||
+      !body.data.user?.id
+    ) {
       return null
     }
-    const headers: Record<string, string> = { Accept: 'application/json' }
-    if (accessToken) headers.Authorization = `Bearer ${accessToken}`
     const response = await fetch('/api/pricing', {
       credentials: 'include',
       cache: 'no-store',
-      headers,
+      headers: {
+        Accept: 'application/json',
+        Authorization: `Bearer ${body.data.access_token}`,
+      },
     })
     if (!response.ok) return null
     const pricing = (await response.json()) as PricingResponse
-    return pricing.success ? { pricing, viewer } : null
+    return pricing.success && Array.isArray(pricing.data)
+      ? { pricing, viewer: body.data.user }
+      : null
   } catch {
     return null
   }
@@ -52,16 +48,36 @@ let pendingPricing: Promise<ViewerPricing | null> | null = null
 
 export function fetchViewerPricing(): Promise<ViewerPricing | null> {
   if (pendingPricing) return pendingPricing
-  // Coordinate cookie rotation with console tabs using their existing lock.
+  // Public browsing is independent of cookie refresh and authentication locks.
+  const publicPricing = fetchPricing()
   const request = (async () => {
-    if (typeof navigator !== 'undefined' && navigator.locks) {
-      return await navigator.locks.request(
-        'new-api:auth-refresh',
-        { mode: 'exclusive' },
-        loadViewerPricing
-      )
+    let restoreSession = true
+    try {
+      restoreSession = hasSessionHint()
+    } catch {
+      // Some embedded browsers block cookie access; try the existing session.
     }
-    return loadViewerPricing()
+    if (restoreSession) {
+      try {
+        // Keep cookie rotation coordinated with console tabs when restoring
+        // an existing account. The hint never grants access or establishes role.
+        let account: ViewerPricing | null
+        if (typeof navigator !== 'undefined' && navigator.locks) {
+          account = await navigator.locks.request(
+            'new-api:auth-refresh',
+            { mode: 'exclusive' },
+            loadViewerPricing
+          )
+        } else {
+          account = await loadViewerPricing()
+        }
+        if (account) return account
+      } catch {
+        // A failed refresh or unavailable browser lock cannot block public rates.
+      }
+    }
+    const pricing = await publicPricing
+    return pricing ? { pricing, viewer: null } : null
   })()
   pendingPricing = request.finally(() => {
     pendingPricing = null

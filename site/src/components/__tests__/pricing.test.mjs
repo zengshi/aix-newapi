@@ -6,6 +6,7 @@ import { renderToStaticMarkup, renderToString } from 'react-dom/server'
 
 import { JSDOM } from '../../../../web/node_modules/jsdom/lib/api.js'
 import catalogs from '../../i18n/catalogs.json'
+import { fetchPricing } from '../../lib/api'
 import { getFeaturedPricing } from '../../lib/featured-pricing'
 import { getInitialLang } from '../../lib/i18n'
 import {
@@ -298,6 +299,10 @@ test('homepage selection uses current default-group expressions and never stale 
     'official-input': '$0.1500–$0.3000',
     'official-output': '$0.6000–$1.2000',
   })
+  expect(result[0].savings).toEqual({
+    label: '77.3%–88.6%',
+    source: 'https://api-docs.deepseek.com/quick_start/pricing/',
+  })
   expect(getFeaturedPricing(null)).toEqual([])
   expect(getFeaturedPricing({ ...pricing, success: false })).toEqual([])
   expect(getFeaturedPricing({ ...pricing, group_ratio: {} })).toEqual([])
@@ -526,6 +531,10 @@ test('language changes translate the full pricing page and retain filters, actua
         )
       })
       const dictionary = catalogs[language].translation
+      expect(container.textContent).toContain(
+        dictionary['Public prices. No sign-in required.']
+      )
+      expect(container.querySelector('a[href="/pricing"]')).toBeNull()
       expect(container.querySelector('h1').textContent).toBe(
         dictionary['Models & Real-Time Pricing']
       )
@@ -597,23 +606,33 @@ test('viewer-specific pricing forwards only the refreshed access token and prese
     return Response.json({
       success: true,
       data: [tokenModel],
-      group_ratio: { default: 0.05 },
+      group_ratio: { default: options.headers.Authorization ? 0.05 : 0.097 },
       quota_per_unit: 500000,
     })
   })
   const result = await fetchViewerPricing()
   expect(result.viewer.group).toBe('vip')
   expect(result.pricing.group_ratio.default).toBe(0.05)
-  expect(requests[0].options).toMatchObject({
+  expect(
+    requests.find((request) => request.path === '/api/user/auth/refresh')
+      .options
+  ).toMatchObject({
     method: 'POST',
     credentials: 'include',
     cache: 'no-store',
   })
-  expect(requests[1].options.headers.Authorization).toBe('Bearer fixture-only')
+  expect(
+    requests.find((request) => request.options.headers.Authorization)?.options
+      .headers.Authorization
+  ).toBe('Bearer fixture-only')
+  expect(
+    requests.find((request) => request.options.credentials === 'omit')?.options
+      .headers.Authorization
+  ).toBeUndefined()
 })
 
-test('missing sessions use public prices but temporary authentication failures do not masquerade as public rates', async () => {
-  for (const status of [401, 503]) {
+test('failed or expired session refreshes retain explicitly public pricing', async () => {
+  for (const status of [401, 403, 503]) {
     const requests = []
     spyOn(globalThis, 'fetch').mockImplementation(async (path, options) => {
       requests.push({ path, options })
@@ -627,13 +646,150 @@ test('missing sessions use public prices but temporary authentication failures d
       })
     })
     const result = await fetchViewerPricing()
-    if (status === 401) {
-      expect(result.viewer).toBeNull()
-      expect(requests[1].options.headers.Authorization).toBeUndefined()
-    } else {
-      expect(result).toBeNull()
-      expect(requests).toHaveLength(1)
+    expect(result?.viewer).toBeNull()
+    expect(result?.pricing.group_ratio.default).toBe(0.097)
+    const publicRequest = requests.find(
+      (request) => request.path === '/api/pricing'
+    )
+    expect(publicRequest?.options.headers.Authorization).toBeUndefined()
+    expect(publicRequest?.options.credentials).toBe('omit')
+    mock.restore()
+  }
+})
+
+test('guests read public prices directly without refreshing or waiting on authentication locks', async () => {
+  const previousDocument = Object.getOwnPropertyDescriptor(
+    globalThis,
+    'document'
+  )
+  const previousNavigator = Object.getOwnPropertyDescriptor(
+    globalThis,
+    'navigator'
+  )
+  Object.defineProperty(globalThis, 'document', {
+    configurable: true,
+    value: { cookie: '' },
+  })
+  const requestLock = mock(() => {
+    throw new Error('Public prices must not wait on authentication locks')
+  })
+  Object.defineProperty(globalThis, 'navigator', {
+    configurable: true,
+    value: { locks: { request: requestLock } },
+  })
+  const requests = []
+  spyOn(globalThis, 'fetch').mockImplementation(async (path, options) => {
+    requests.push({ path, options })
+    if (path !== '/api/pricing') {
+      throw new Error('Public prices must not depend on authentication')
     }
+    return Response.json({
+      success: true,
+      data: [tokenModel],
+      group_ratio: { default: 0.097 },
+    })
+  })
+  try {
+    const result = await fetchViewerPricing()
+    expect(result?.viewer).toBeNull()
+    expect(result?.pricing.data).toHaveLength(1)
+    expect(requests).toHaveLength(1)
+    expect(requestLock).not.toHaveBeenCalled()
+    expect(requests[0].options).toMatchObject({
+      credentials: 'omit',
+      cache: 'no-store',
+    })
+  } finally {
+    if (previousDocument) {
+      Object.defineProperty(globalThis, 'document', previousDocument)
+    } else delete globalThis.document
+    if (previousNavigator) {
+      Object.defineProperty(globalThis, 'navigator', previousNavigator)
+    } else delete globalThis.navigator
+  }
+})
+
+test('invalid account responses and unavailable browser locks never expose private rates or administrator links', async () => {
+  const previousDocument = Object.getOwnPropertyDescriptor(
+    globalThis,
+    'document'
+  )
+  const previousNavigator = Object.getOwnPropertyDescriptor(
+    globalThis,
+    'navigator'
+  )
+  Object.defineProperty(globalThis, 'document', {
+    configurable: true,
+    value: { cookie: 'new_api_has_session=1' },
+  })
+  Object.defineProperty(globalThis, 'navigator', {
+    configurable: true,
+    value: {},
+  })
+  try {
+    for (const scenario of [
+      'invalid-refresh',
+      'invalid-pricing',
+      'lock-rejection',
+    ]) {
+      spyOn(globalThis, 'fetch').mockImplementation(async (path, options) => {
+        if (path === '/api/user/auth/refresh') {
+          return Response.json({
+            success: true,
+            data: {
+              access_token:
+                scenario === 'invalid-refresh' ? '' : 'fixture-only',
+              user: { id: 1, role: 100, group: 'private' },
+            },
+          })
+        }
+        if (options.headers.Authorization) {
+          return Response.json({
+            success: true,
+            group_ratio: { private: 0.01 },
+          })
+        }
+        return Response.json({
+          success: true,
+          data: [tokenModel],
+          group_ratio: { default: 0.097 },
+        })
+      })
+      if (scenario === 'lock-rejection') {
+        Object.defineProperty(globalThis, 'navigator', {
+          configurable: true,
+          value: {
+            locks: {
+              request: async () => {
+                throw new Error('Unavailable lock')
+              },
+            },
+          },
+        })
+      }
+      const result = await fetchViewerPricing()
+      expect(result?.viewer).toBeNull()
+      expect(result?.pricing.group_ratio).toEqual({ default: 0.097 })
+      mock.restore()
+    }
+  } finally {
+    if (previousDocument) {
+      Object.defineProperty(globalThis, 'document', previousDocument)
+    } else delete globalThis.document
+    if (previousNavigator) {
+      Object.defineProperty(globalThis, 'navigator', previousNavigator)
+    } else delete globalThis.navigator
+  }
+})
+
+test('public pricing failures never reuse a previous result or imply a free or authorized rate', async () => {
+  for (const response of [
+    new Response('{}', { status: 403 }),
+    Response.json({ success: false }),
+    new Response('invalid json'),
+  ]) {
+    spyOn(globalThis, 'fetch').mockResolvedValue(response)
+    expect(await fetchPricing()).toBeNull()
     mock.restore()
   }
 })

@@ -129,12 +129,19 @@ admin API with a distinct query key. Log breakdowns continue using the existing
 public pricing query. Native guards call resolveAuthentication explicitly, including on hintless cold
 loads; root public bootstrap alone may skip session recovery.
 
-The site refreshes the existing session through `/api/user/auth/refresh`, under
-the console's `new-api:auth-refresh` browser lock, and forwards the returned
-access token only in memory to `/api/pricing`. It does not persist credentials or
-prices. Group choices and rates come from the viewer-filtered response, including
-user-specific group overrides. The existing refresh-cookie origin checks,
-expiry, rotation and revocation behavior remain authoritative.
+`fetchPricing` reads public `/api/pricing` directly with `credentials: 'omit'`,
+`cache: 'no-store'` and no Authorization header. Guest viewing needs neither
+session refresh nor the console's authentication lock. `fetchViewerPricing`
+starts this public request immediately and uses the existing session hint only
+to decide whether to attempt optional account recovery. The hint never grants
+access or establishes a role. When present, restore the session through
+`/api/user/auth/refresh`, under the console's `new-api:auth-refresh` browser lock,
+and forward the returned access token only in memory to `/api/pricing`.
+Only a valid account bundle and pricing response establish viewer-specific
+groups/rates and the administrative link. A failed refresh, invalid response or
+unavailable lock falls back to explicitly labeled public rates with `viewer:
+null`. It does not persist credentials or prices. The existing refresh-cookie
+origin checks, expiry, rotation and revocation behavior remain authoritative.
 
 Reuse the console's billing-expression parser, display readers, cache mode
 resolver and TTL constants through their pure modules. Never extract prices with
@@ -182,19 +189,24 @@ an advertised discount or changing the configured customer rate.
 
 The homepage is rendered from the legacy `site/public/stc/index.html` template,
 not the unused React FeaturedModels component. Both `/` and `/stc/` are generated
-Astro pages. The live homepage script reads `fetchViewerPricing` and uses
+Astro pages. The live homepage script reads anonymous `fetchPricing` and uses
 `getFeaturedPricing` to select the five configured model IDs, then reuses
-`getModelPricing`, `formatDollar` and `getOfficialReference`. Its table represents
-the available default group and never uses hardcoded customer prices. Unavailable
-models are hidden; failed/missing or unsupported rates remain dashes. Structured
+`getModelPricing`, `formatDollar`, `getOfficialReference` and `getOfficialSavings`.
+Its fourth column displays savings with the official source link, using the same
+unrounded rates as the directory. Provide a mobile scroll hint and keyboard-
+focusable labeled scroll region. Its table represents the available public
+default group and never uses hardcoded customer prices. Unavailable models are
+hidden; failed/missing or unsupported rates remain dashes. Structured
 data and examples must use the current selected model IDs. Deploy the generated
 `stc/index.html` to the separate legacy static mount as well as root HTML/assets.
 
 ### 4. Validation & Error Matrix
 
-- Missing session: request publicly available prices without Authorization.
-- Session refresh service/transport failure: show retry, never silently present
-  public-group prices as personalized rates.
+- Missing session hint: read public rates without refresh, cookies or browser locks.
+- Session refresh service/transport failure, malformed account response or lock
+  rejection: show clearly labeled public prices; omit the administrative link.
+- Public API HTTP/business/transport/JSON failure: show the translated retry state,
+  without suggesting sign-in is required or inventing a cached/free rate.
 - Anonymous or ordinary user at the admin API: reject before invoking pricing.
 - Expired/revoked session or disabled administrator: reject through AdminAuth.
 - Unknown/nonlinear/task-only pricing: show custom billing instead of a partial
@@ -222,7 +234,12 @@ updating the actual rates, four-decimal formatting, vendor logos, hidden tier
 conditions and independently sourced savings without false 100% claims. Web
 navigation tests cover guest/user/admin/root menus and native directory/detail
 guards. Homepage cases protect the selected IDs, default group, expression
-pricing, official ranges, zero multipliers and absent/unsupported data. Reference
+pricing, official ranges/savings, zero multipliers and absent/unsupported data.
+Guest cases assert direct anonymous requests and no authentication lock; stale
+session cases cover refresh 401/403/503, malformed refresh/pricing responses and
+lock rejection without private rates or administrative visibility. Browser
+checks exercise actual logged-out root, embedded homepage and directory pages,
+including forced refresh failures and mobile horizontal scrolling. Reference
 cases cover MiniMax's 512k boundary, rejecting unmatched conditions, Tencent's
 CNY conversion, promotion expiry and seven-language higher-price labels.
 router/pricing_test.go exercises the real admin route with each role and
@@ -242,6 +259,13 @@ page, or hide only the menu while requesting native data as an ordinary user.
 Correct: give the public directory its own URL, perform document navigation
 across app boundaries, and use the existing server-validated administrator role
 for the native pricing endpoint.
+
+Wrong: require refresh success before displaying publicly available prices, or
+remove only the sign-in wording while leaving that dependency. Correct: read
+the public endpoint independently and label a public fallback explicitly. The
+previous regression combined an implicit authentication assumption with tests
+that expected refresh failures to hide prices; a successful public API response
+and a failing refresh must be exercised together.
 
 ## Public pricing localization
 

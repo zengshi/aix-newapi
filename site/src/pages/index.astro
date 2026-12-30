@@ -1,5 +1,6 @@
 ---
 import { readFileSync } from 'node:fs'
+import { siteI18n } from '@/lib/i18n'
 
 interface Props {
   embedded?: boolean
@@ -7,7 +8,11 @@ interface Props {
 
 const source = readFileSync(new URL('../../public/stc/index.html', import.meta.url), 'utf8')
 const head = source.match(/<head[^>]*>([\s\S]*?)<\/head>/i)?.[1] ?? ''
-const body = source.match(/<body[^>]*>([\s\S]*?)<\/body>/i)?.[1] ?? ''
+const t = siteI18n.getFixedT('en')
+const body = (source.match(/<body[^>]*>([\s\S]*?)<\/body>/i)?.[1] ?? '')
+  .replace('<!-- savings-heading -->', t('Savings vs official'))
+  .replace('<!-- pricing-scroll-hint -->', t('Swipe horizontally to see all rates'))
+  .replace('{{pricing-scroll-label}}', t('Model prices, scroll horizontally'))
 const bodyClass = source.match(/<body[^>]*class="([^"]*)"/i)?.[1] ?? ''
 const navigation = `
   <header class="sticky top-0 z-50 border-b border-blue-200/50 bg-white/85 backdrop-blur-xl">
@@ -43,18 +48,24 @@ const bodyWithNavigation = Astro.props.embedded
   <body class={bodyClass}>
     <Fragment set:html={bodyWithNavigation} />
     <script>
-      import { fetchViewerPricing } from '@/lib/pricing-api'
+      import { fetchPricing } from '@/lib/api'
       import { getFeaturedPricing } from '@/lib/featured-pricing'
 
       const table = document.getElementById('model-price-rows')
       if (table) {
-        const result = await fetchViewerPricing()
-        const models = getFeaturedPricing(result?.pricing ?? null)
+        const pricing = await fetchPricing()
+        const models = getFeaturedPricing(pricing)
         for (const row of table.querySelectorAll<HTMLElement>('[data-model-price-row]')) {
           const model = models.find((item) => item.name === row.dataset.modelPriceRow)
-          row.hidden = !!result && !model
+          row.hidden = !!pricing && !model
           for (const cell of row.querySelectorAll<HTMLElement>('[data-rate]')) {
             cell.textContent = model?.rates[cell.dataset.rate ?? ''] ?? '—'
+          }
+          const savings = row.querySelector<HTMLAnchorElement>('[data-savings]')
+          if (savings) {
+            savings.textContent = model?.savings?.label ?? '—'
+            savings.href = model?.savings?.source ?? '/model-pricing'
+            savings.classList.toggle('text-amber-700', !!model?.savings?.label.startsWith('-'))
           }
         }
         table.setAttribute('aria-busy', 'false')
