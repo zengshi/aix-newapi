@@ -1,11 +1,15 @@
 import { afterEach, expect, mock, spyOn, test } from 'bun:test'
 
-import { createElement } from 'react'
+import { act, createElement } from 'react'
+import { createRoot } from 'react-dom/client'
 import { renderToStaticMarkup } from 'react-dom/server'
 
+import { JSDOM } from '../../../../web/node_modules/jsdom/lib/api.js'
+import { getOfficialSavings } from '../../lib/official-pricing'
 import { getModelPricing, formatDollar } from '../../lib/pricing'
 import { fetchViewerPricing } from '../../lib/pricing-api'
 import { ModelPricingRows } from '../ModelPricingRows'
+import { PricingExplorer } from '../PricingExplorer'
 
 afterEach(() => mock.restore())
 
@@ -164,12 +168,15 @@ test('per-request prices and zero group multipliers retain their units', () => {
   })
 })
 
-test('small positive prices never round down to a displayed free rate', () => {
-  expect(formatDollar(0.000001552)).toBe('$0.000001552')
-  expect(formatDollar(0)).toBe('$0')
+test('prices use four decimal places without presenting small positive rates as free', () => {
+  expect(formatDollar(0.01455)).toBe('$0.0146')
+  expect(formatDollar(2)).toBe('$2.0000')
+  expect(formatDollar(0.000001552)).toBe('<$0.0001')
+  expect(formatDollar(0)).toBe('$0.0000')
+  expect(formatDollar(Number.NaN)).toBe('—')
 })
 
-test('the price table renders all cache rates and ordered tier conditions in both languages', () => {
+test('the price table keeps every tier rate but hides the tier column in both languages', () => {
   for (const lang of ['en', 'zh']) {
     const item = {
       ...tokenModel,
@@ -185,12 +192,138 @@ test('the price table renders all cache rates and ordered tier conditions in bot
         lang,
       })
     )
-    expect(html).toContain('$0.01455')
+    expect(html).toContain('$0.0146')
     expect(html).toContain('$0.0194')
-    expect(html).toContain('$0.194')
-    expect(html).toContain('$0')
-    expect(html).toContain('32000')
-    expect(html).toContain(lang === 'zh' ? '其余情况' : 'Otherwise')
+    expect(html).toContain('$0.1940')
+    expect(html).toContain('$0.0000')
+    expect(html).not.toContain('32000')
+    expect(html).not.toContain('Otherwise')
+    expect(html).toContain('src="/stc/model-logos/qwen.svg"')
+  }
+})
+
+test('official savings use published reference rates and the actual group price', () => {
+  const tier = getModelPricing(
+    { ...tokenModel, model_name: 'qwen3.8-flash' },
+    500000,
+    0.097
+  ).tiers[0]
+  expect(getOfficialSavings('qwen3.8-flash', tier)).toEqual({
+    label: '90.3%',
+    source: 'https://www.alibabacloud.com/help/en/model-studio/model-pricing',
+  })
+  expect(getOfficialSavings('unverified-model', tier)).toBeNull()
+  expect(
+    getOfficialSavings('qwen3.8-flash', { ...tier, billingUnit: 'request' })
+  ).toBeNull()
+  expect(
+    getOfficialSavings('qwen3.8-flash', {
+      ...tier,
+      prices: { p: Number.NaN, c: 1 },
+    })
+  ).toBeNull()
+  expect(
+    getOfficialSavings('qwen3.8-flash', {
+      ...tier,
+      conditions: [{ var: 'len', op: '<=', value: 32000 }],
+    })
+  ).toBeNull()
+  expect(
+    getOfficialSavings('qwen3.8-flash', {
+      ...tier,
+      conditionText: 'hour("UTC") < 8',
+    })
+  ).toBeNull()
+})
+
+test('different input/output savings show a range and only zero prices show 100%', () => {
+  const tier = { label: '', conditions: [], prices: { p: 0.03, c: 0.047 } }
+  expect(getOfficialSavings('qwen3.8-flash', tier).label).toBe('80%–90%')
+  expect(
+    getOfficialSavings('qwen3.8-flash', { ...tier, prices: { p: 0, c: 0 } })
+      .label
+  ).toBe('100%')
+  expect(
+    getOfficialSavings('qwen3.8-flash', {
+      ...tier,
+      prices: { p: 1e-30, c: 1e-30 },
+    }).label
+  ).toBe('99.9%')
+  const html = renderToStaticMarkup(
+    createElement(ModelPricingRows, {
+      item: { ...tokenModel, model_name: 'qwen3.8-flash' },
+      vendor: 'Alibaba',
+      quotaPerUnit: 500000,
+      groupRatio: 0.097,
+      lang: 'zh',
+    })
+  )
+  expect(html).toContain('90.3%')
+  expect(html).toContain('rel="noreferrer"')
+})
+
+test('group choices show names without multipliers and selecting a group still updates rates', async () => {
+  const dom = new JSDOM('<div id="root"></div>', {
+    url: 'https://aixrelay.com/model-pricing',
+  })
+  dom.window.localStorage.setItem('site-lang', 'en')
+  const globals = {
+    window: dom.window,
+    document: dom.window.document,
+    navigator: dom.window.navigator,
+    IS_REACT_ACT_ENVIRONMENT: true,
+  }
+  const previous = new Map(
+    Object.keys(globals).map((key) => [
+      key,
+      Object.getOwnPropertyDescriptor(globalThis, key),
+    ])
+  )
+  for (const [key, value] of Object.entries(globals)) {
+    Object.defineProperty(globalThis, key, {
+      configurable: true,
+      writable: true,
+      value,
+    })
+  }
+  spyOn(globalThis, 'fetch').mockImplementation(async (path) => {
+    if (path === '/api/user/auth/refresh') {
+      return new Response('{}', { status: 401 })
+    }
+    return Response.json({
+      success: true,
+      data: [tokenModel],
+      quota_per_unit: 500000,
+      group_ratio: { default: 0.097, premium: 0.2 },
+      usable_group: { default: 'Standard', premium: 'Premium' },
+    })
+  })
+  const container = dom.window.document.querySelector('#root')
+  const root = createRoot(container)
+  try {
+    await act(async () => root.render(createElement(PricingExplorer)))
+    const groups = container.querySelector('select[aria-label="Billing group"]')
+    expect(Array.from(groups.options, (option) => option.textContent)).toEqual([
+      'Standard',
+      'Premium',
+    ])
+    expect(container.textContent).not.toContain('0.097×')
+    expect(container.textContent).not.toContain('0.2×')
+    expect(container.textContent).not.toContain('Tier / conditions')
+    expect(container.textContent).toContain('$0.0146')
+    await act(async () => {
+      groups.value = 'premium'
+      groups.dispatchEvent(new dom.window.Event('change', { bubbles: true }))
+    })
+    expect(container.textContent).toContain('$0.0300')
+    expect(container.textContent).toContain('· Premium')
+  } finally {
+    await act(async () => root.unmount())
+    dom.window.close()
+    for (const [key, descriptor] of previous) {
+      if (descriptor) Object.defineProperty(globalThis, key, descriptor)
+      else delete globalThis[key]
+    }
   }
 })
 

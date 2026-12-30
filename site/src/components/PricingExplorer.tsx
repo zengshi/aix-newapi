@@ -183,7 +183,7 @@ export function PricingExplorer() {
           >
             {Object.keys(groupRatios).map((group) => (
               <option key={group} value={group}>
-                {groupLabels[group] || group} · {groupRatios[group]}×
+                {groupLabels[group] || group}
               </option>
             ))}
           </select>
@@ -283,7 +283,7 @@ export function PricingExplorer() {
               `共匹配 ${filteredModels.length} 个模型`,
               `Showing ${filteredModels.length} models`
             )}{' '}
-            · {selectedGroup} · {activeGroupRatio}×
+            · {groupLabels[selectedGroup] || selectedGroup}
           </p>
           {!filteredModels.length ? (
             <div className='card-surface p-10 text-center text-sm text-[var(--fg-muted)]'>
@@ -325,11 +325,11 @@ export function PricingExplorer() {
                       {[
                         pickText(lang, '模型', 'Model'),
                         pickText(lang, '厂商', 'Vendor'),
-                        pickText(lang, '档位 / 条件', 'Tier / conditions'),
                         pickText(lang, '输入', 'Input'),
                         pickText(lang, '输出', 'Output'),
                         pickText(lang, '缓存读取', 'Cache read'),
                         pickText(lang, '缓存写入', 'Cache write'),
+                        pickText(lang, '比官方优惠', 'Savings vs official'),
                       ].map((label) => (
                         <th
                           scope='col'
@@ -377,6 +377,11 @@ export function PricingExplorer() {
               lang,
               '价格与缓存规则实时读取自 New API 当前计费配置。缓存按上游实际返回的用量计费；“—”表示未单独配置。附加条件与阶梯按请求实际情况生效。历史日志使用调用当时保存的计费快照，最终金额还取决于实际用量及额度取整。',
               'Prices and cache rules use the current New API billing configuration. Cache charges depend on usage reported by the provider; “—” means no separate rate is configured. Tiers and additional conditions apply to each request. Historical logs retain their original pricing snapshots; final charges also depend on actual usage and quota rounding.'
+            )}{' '}
+            {pickText(
+              lang,
+              '优惠比例根据所选分组与官方常规输入、输出单价估算，不含缓存、批量与附加条件。区间表示输入、输出或官方时段费率不同；点击比例查看官方来源。参考美元报价（千问采用国际区），核对日期为 2026-12-30；无可靠参考价时显示“—”。',
+              'Savings compare the selected group’s input/output rates with official standard USD rates, excluding cache, batch and additional conditions. Ranges reflect input/output or official time-based differences. Click a percentage for its source. Qwen uses international-region rates. References checked on 2026-12-30; “—” means no verified comparison.'
             )}
           </p>
         </>

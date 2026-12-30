@@ -2,7 +2,10 @@ import type { ReactNode } from 'react'
 
 import type { PricingItem } from '@/lib/api'
 import { pickText, type SiteLang } from '@/lib/i18n'
+import { getOfficialSavings } from '@/lib/official-pricing'
 import { formatDollar, getModelPricing } from '@/lib/pricing'
+
+import { VendorBadge } from './VendorBadge'
 
 type Props = {
   item: PricingItem
@@ -31,7 +34,7 @@ export function ModelPricingRows(props: Props) {
             {props.copyButton}
           </th>
           <td className='px-4 py-4 text-xs text-[var(--fg-muted)]'>
-            {props.vendor}
+            <VendorBadge name={props.vendor} />
           </td>
           <td colSpan={5} className='px-4 py-4 text-xs text-[var(--fg-muted)]'>
             {pickText(
@@ -73,53 +76,10 @@ export function ModelPricingRows(props: Props) {
                 rowSpan={pricing.tiers.length}
                 className='px-4 py-4 text-xs text-[var(--fg-muted)]'
               >
-                {props.vendor}
+                <VendorBadge name={props.vendor} />
               </td>
             </>
           )}
-          <td className='max-w-64 px-4 py-4 text-xs'>
-            <div className='font-medium'>
-              {tier.label || pickText(props.lang, '标准', 'Standard')}
-            </div>
-            <div className='mt-1 space-y-1 text-[var(--fg-muted)]'>
-              {tier.conditions.length > 0 && index > 0 && (
-                <div>
-                  {pickText(props.lang, '否则，满足：', 'Otherwise, when:')}
-                </div>
-              )}
-              {tier.conditions.map((condition) => (
-                <div
-                  key={`${condition.var}:${condition.op}:${condition.value}`}
-                  className='whitespace-nowrap'
-                >
-                  {condition.var === 'len' &&
-                    pickText(props.lang, '输入总 Token', 'Total input tokens')}
-                  {condition.var === 'p' &&
-                    pickText(
-                      props.lang,
-                      '普通输入 Token',
-                      'Uncached input tokens'
-                    )}
-                  {condition.var === 'c' &&
-                    pickText(props.lang, '输出 Token', 'Output tokens')}{' '}
-                  {condition.op} {condition.value}
-                </div>
-              ))}
-              {tier.conditionText && <div>{tier.conditionText}</div>}
-              {!tier.conditionText &&
-                !tier.conditions.length &&
-                pricing.tiers.length > 1 && (
-                  <div>{pickText(props.lang, '其余情况', 'Otherwise')}</div>
-                )}
-              {tier.billingUnit === 'request' && (
-                <div>
-                  {tier.imageCount
-                    ? pickText(props.lang, 'USD / 张', 'USD / image')
-                    : pickText(props.lang, 'USD / 次', 'USD / request')}
-                </div>
-              )}
-            </div>
-          </td>
           {tier.billingUnit === 'request' ? (
             <td
               colSpan={4}
@@ -175,6 +135,13 @@ export function ModelPricingRows(props: Props) {
               </td>
             </>
           )}
+          <td className='px-4 py-4 text-xs font-medium whitespace-nowrap'>
+            <SavingsCell
+              modelName={props.item.model_name}
+              tier={tier}
+              lang={props.lang}
+            />
+          </td>
         </tr>
       ))}
       {pricing.requestRules.length > 0 && (
@@ -240,5 +207,25 @@ export function ModelPricingRows(props: Props) {
         </tr>
       )}
     </tbody>
+  )
+}
+
+function SavingsCell(props: {
+  modelName: string
+  tier: Parameters<typeof getOfficialSavings>[1]
+  lang: SiteLang
+}) {
+  const savings = getOfficialSavings(props.modelName, props.tier)
+  if (!savings) return <span className='text-[var(--fg-subtle)]'>—</span>
+  return (
+    <a
+      href={savings.source}
+      target='_blank'
+      rel='noreferrer'
+      aria-label={`${pickText(props.lang, '比官方优惠', 'Savings vs official')}: ${savings.label} (${props.modelName})`}
+      className='text-[var(--accent)] underline decoration-dotted underline-offset-4'
+    >
+      {savings.label}
+    </a>
   )
 }

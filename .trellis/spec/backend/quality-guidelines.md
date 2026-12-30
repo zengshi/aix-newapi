@@ -149,8 +149,24 @@ dash, never an invented zero. Small positive prices must remain nonzero in text.
 The public page shows current configuration, while historical logs retain the
 expression snapshot captured at the time of each call. Actual usage and quota
 rounding still determine final charges. The directory does not change billing
-configuration, settlement or database state. Its reference and savings columns
-are removed because backend base prices do not establish an official vendor rate.
+configuration, settlement or database state. Group selectors and result summaries
+show group names without numeric multipliers; the selected multiplier still
+scales every displayed price exactly once. Dollar amounts use four decimal
+places, with `<$0.0001` for positive values below that threshold. Hide the tier
+and conditions column while retaining every tier's rates and fixed-price units.
+Reuse the licensed local vendor SVGs through the site's VendorBadge component;
+the console ProviderBadge depends on console theme and icon modules and cannot
+be imported directly into the separate Astro application.
+
+Savings references in site/src/lib/official-pricing.ts must be independently
+verified official USD input/output prices with a source URL and a visible
+verification date. Backend base prices never establish an official reference.
+Compare unrounded, group-scaled input/output prices, showing a range when the
+discounts differ. Missing references, fixed-request units, context conditions
+or time conditions without a matched official schedule display a dash. Only
+zero actual prices may advertise 100% savings. Cache, batch and conditional
+request multipliers are outside the comparison; state that scope on the page.
+Qwen references use its official international-region prices.
 
 ### 4. Validation & Error Matrix
 
@@ -167,8 +183,9 @@ are removed because backend base prices do not establish an official vendor rate
 
 ### 5. Good / Base / Bad Cases
 
-Good: `p*.15 + cr*.016 + cc*.2 + c*.47` at group 0.097 displays input 0.01455,
-cache read 0.001552, cache write 0.0194 and output 0.04559 USD/M. Base: a zero
+Good: `p*.15 + cr*.016 + cc*.2 + c*.47` at group 0.097 calculates input 0.01455,
+cache read 0.001552, cache write 0.0194 and output 0.04559 USD/M, displayed as
+0.0146, 0.0016, 0.0194 and 0.0456 respectively. Base: a zero
 completion or cache coefficient stays zero. Bad: calling an unmultiplied backend
 price an official vendor price, or showing only the first context tier.
 
@@ -177,7 +194,10 @@ price an official vendor price, or showing only the first context tier.
 site/src/components/__tests__/pricing.test.mjs covers group-scaled cache rates,
 TTL fallbacks, explicit zero, scientific notation, all context tiers, conditional
 multipliers, unsupported expressions, legacy quota units, request/image units,
-small prices, bilingual rows and authenticated/public/error API paths. Web
+small prices, bilingual rows and authenticated/public/error API paths.
+Site tests also protect named group choices without multipliers, group changes
+updating the actual rates, four-decimal formatting, vendor logos, hidden tier
+conditions and independently sourced savings without false 100% claims. Web
 navigation tests cover guest/user/admin/root menus and native directory/detail
 guards. router/pricing_test.go exercises the real admin route with each role and
 expired/revoked/disabled credentials, no-store headers and quota metadata.

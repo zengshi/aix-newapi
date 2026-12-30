@@ -21,8 +21,8 @@ export type DisplayPricing = {
 
 export function formatDollar(value: number): string {
   if (!Number.isFinite(value)) return '—'
-  if (value === 0) return '$0'
-  return `$${Number(value.toPrecision(10)).toString()}`
+  if (value > 0 && value < 0.0001) return '<$0.0001'
+  return `$${value.toFixed(4)}`
 }
 
 /** Display only: reuse the console's AST readers and gateway price units. */
