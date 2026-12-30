@@ -149,3 +149,36 @@ Rollback/data:
 ### Status
 
 [OK] **Completed**
+
+
+## Session 5: Move model fallback below Channels
+<!-- trellis-session: v=2 fp=bcb8ba4a6f0d76df -->
+
+**Date**: 2026-12-30
+**Task**: Move model fallback below Channels
+**Branch**: `main`
+
+### Summary
+
+Moved model fallback into channel navigation and replaced numeric channel entry with searchable channel names; deployed and verified.
+
+### Main Changes
+
+- Added /channels/model-fallback with the existing super-admin access restriction and legacy URL redirect; reused SettingsPageFrame and MultiSelect.
+- Paginated channel options retain disabled/missing IDs; numeric selections and TTFT settings survive saves; fixed label search, stable draft keys and long-chip sizing; synchronized seven locales.
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `32c7b9eee` | feat(channels): move model fallback and select channels by name |
+
+### Testing
+
+- [OK] 97 affected tests passed across nine suites; latest five selector tests passed after final test typing correction. Bun typecheck passed for 1,534 files. All changed TypeScript files passed lint and protected-header format checks.
+- [OK] Production Docker build passed using aixrelay-build-cache for linux/amd64. Desktop/mobile Playwright verified production-built assets with fixture API responses, including old URL redirect, sidebar order, numeric save payload, timeout preservation, focus and long names. Existing external Tawk widget requests returned CORS errors; application page errors were zero.
+- [OK] Deployed aix-newapi:fallback-channel-menu-20261230 after verified PostgreSQL dump and container snapshot at /var/backups/aixrelay/fallback-channel-menu-20261230T041836Z. Compared channel/fallback snapshots unchanged, preserved environment/mounts/networks/restart settings and running Bifrost, confirmed public API and 21-model 72-cell 30-day history. Previous container retained for rollback.
+
+### Status
+
+[OK] **Completed**

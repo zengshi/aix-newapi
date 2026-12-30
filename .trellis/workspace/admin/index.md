@@ -8,8 +8,8 @@
 
 <!-- @@@auto:current-status -->
 - **Active File**: `journal-1.md`
-- **Total Sessions**: 4
-- **Last Active**: 2026-12-29
+- **Total Sessions**: 5
+- **Last Active**: 2026-12-30
 <!-- @@@/auto:current-status -->
 
 ---
@@ -19,7 +19,7 @@
 <!-- @@@auto:active-documents -->
 | File | Lines | Status |
 |------|-------|--------|
-| `journal-1.md` | ~151 | Active |
+| `journal-1.md` | ~184 | Active |
 <!-- @@@/auto:active-documents -->
 
 ---
@@ -29,6 +29,7 @@
 <!-- @@@auto:session-history -->
 | # | Date | Title | Commits | Branch |
 |---|------|-------|---------|--------|
+| 5 | 2026-12-30 | Move model fallback below Channels | `32c7b9eee` | `main` |
 | 4 | 2026-12-29 | Migrate Bifrost provider routing and TTFT fallback | `7e02b1879` | `main` |
 | 3 | 2026-12-29 | Fill no-data status cells green in every range | `6c3bab67f` | `main` |
 | 2 | 2026-12-28 | Filter retired status models and sort names | `dd480b1a2` | `main` |
